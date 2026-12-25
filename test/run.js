@@ -2,7 +2,8 @@
 //               npm run test:unit   unit only (plain Node, a few seconds)
 //               npm run test:e2e    e2e only
 // In CI (env CI set) or with --quick, *.local.test.js are skipped: they need real desktop capture
-// or a local TURN server. Pass file names to run only those, e.g. `node test/run.js chat voice`.
+// or a local TURN server. Windows stay outside the screen and never take the focus; tests that need
+// to be on the screen are skipped unless you add --visible (CI runs them). Pass file names to run only those, e.g. `node test/run.js chat voice`.
 'use strict';
 
 const { spawn, spawnSync } = require('node:child_process');
@@ -13,6 +14,7 @@ const args = process.argv.slice(2);
 const onlyUnit = args.includes('--unit');
 const onlyE2e = args.includes('--e2e');
 const quick = args.includes('--quick') || Boolean(process.env.CI);
+if (args.includes('--visible')) process.env.CC_VISIBLE = '1';
 const filters = args.filter((arg) => !arg.startsWith('--'));
 const electron = require('electron'); // in plain Node this is the path to electron.exe
 const E2E_DIR = path.join(__dirname, 'e2e');

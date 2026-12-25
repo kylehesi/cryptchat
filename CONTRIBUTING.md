@@ -32,12 +32,16 @@ npm test            :: unit + all end-to-end tests
 npm run test:unit   :: a few seconds, plain Node
 npm run test:e2e    :: two real app windows talking to each other
 node test/run.js files chat   :: only the e2e files whose name contains "files" or "chat"
+node test/run.js --visible    :: also the tests that need windows on your screen
 ```
 
 - `test/unit/*.test.mjs`: pure functions (protocol, sanitizers, SAS, SDP edits, validators).
 - `test/e2e/*.test.js`: each file boots the real app plus a second window as the peer, with a
-  throwaway profile and Downloads folder, and fake microphones. Your real settings are never
+  throwaway profile and Downloads folder, and fake microphones and cameras. Your real settings are never
   touched. Shared helpers are in `test/e2e/harness.js`.
+- The windows open outside the screen, never take the focus and are silent, so you can keep
+  working. Tests that need real focus, floating windows or screen capture are skipped unless you
+  add `--visible`; CI always runs them.
 - `*.local.test.js` need real desktop capture (screen share) or a local TURN server
   (`npm install --no-save node-turn`). CI skips them; run them locally before touching those areas.
 - GitHub Actions runs the unit and the non-local e2e tests on every push and pull request.

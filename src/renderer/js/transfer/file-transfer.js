@@ -1,4 +1,4 @@
-// Peer-to-peer file transfer (ARCHITECTURE §10). Never touches the DOM.
+// Peer-to-peer file transfer (ARCHITECTURE §11). Never touches the DOM.
 //
 // Control channel:  file-offer {id,name,size} → file-accept {id} | file-decline {id,reason}
 //                   file-cancel {id,reason} (either side, any time)

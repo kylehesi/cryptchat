@@ -1,12 +1,12 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.5.** Voice calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.7.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
 ## 1. Goals
 
-- Two people (later 3–4) talk, chat and share screens **directly, peer-to-peer**.
+- Two people (later 3–4) talk, see each other, chat and share screens **directly, peer-to-peer**.
 - **No backend we operate.** No accounts, no database, no signaling server of our own.
   The only third-party infrastructure is STUN (public) and TURN (user-provided, optional).
 - Small, auditable codebase: Electron + WebRTC + vanilla JS (ES modules). No UI framework.
@@ -16,7 +16,7 @@
 
 ### Non-goals (v1)
 
-- Camera, group calls, other OSes, localisation. (Planned for later; see the Issues.)
+- Group calls, other OSes, localisation. (Planned for later; see the Issues.)
 
 ## 2. Honest security model
 
@@ -119,7 +119,10 @@ cryptchat/
 │        │  ├─ speakers.js      output device choice, routing via setSinkId
 │        │  ├─ volume.js        peer voice and system audio levels (0–100%)
 │        │  ├─ voice-activity.js  AnalyserNode → "speaking" indicator
-│        │  ├─ screen.js        start/switch/stop share, codec, presets, CPU safety net
+│        │  ├─ screen.js        start/switch/stop share, presets, system audio
+│        │  ├─ camera.js        camera on/off, device, quality
+│        │  ├─ video-link.js    shared by both: encoder choice, CPU safety net, statistics
+│        │  ├─ budget.js        camera: quick step down when the link collapses
 │        │  ├─ sounds.js        notification sounds synthesized with Web Audio
 │        │  └─ device-errors.js mic/speaker/capture errors as readable text
 │        ├─ chat/
@@ -135,6 +138,7 @@ cryptchat/
 │           ├─ verify-panel.js       VERIFY_CODE box, [ VERIFIED ] tag
 │           ├─ av-panel.js           MIC_SRC / AUDIO_OUT, TOGGLE_MIC / DEAFEN, speaking light
 │           ├─ screen-panel.js       SHARE_SCR / SWITCH / STOP, source picker, [FULL], [ PIP ]
+│           ├─ camera-panel.js       TOGGLE_CAM, pictures on the peer cards, Settings → CAMERA
 │           ├─ screen-view.js        STAGE: shared screen here / in its own window / hidden
 │           ├─ theme.js              Settings → APPEARANCE, the current theme
 │           ├─ labels.js             terminal wording ⇄ plain wording
@@ -153,7 +157,7 @@ cryptchat/
 ├─ test/
 │  ├─ run.js                    test runner (unit + e2e; *.local.test.js skipped in CI)
 │  ├─ unit/                     plain Node tests (*.test.mjs): protocol, SDP, SAS, NAT verdicts…
-│  ├─ e2e/                      two-window end-to-end tests (harness.js + *.test.js)
+│  ├─ e2e/                      two-window end-to-end tests (harness.js, quiet.js + *.test.js)
 │  └─ fixtures/
 │     └─ pattern-window.js      harmless pattern window for screen-share tests
 └─ tools/
@@ -186,6 +190,7 @@ So the first SDP already describes every slot, and adding media later never need
 | audio transceiver | `addTransceiver('audio', sendrecv)` | microphone |
 | video transceiver | `addTransceiver('video', sendrecv)` | screen share (empty until used) |
 | audio transceiver #2 | `addTransceiver('audio', sendrecv)` | screen/system audio (empty until used) |
+| video transceiver #2 | `addTransceiver('video', sendrecv)` | camera (empty until used; optional, §9) |
 | `control` DataChannel | `negotiated: true, id: 0`, reliable, ordered | signaling, state sync, pings |
 | `chat` DataChannel | `negotiated: true, id: 1`, reliable, ordered | chat messages |
 
@@ -207,7 +212,7 @@ crash, and **no dummy black canvas track**. Stopping is `replaceTrack(null)`.
    goes idle at once, but the transport is only closed after `bye` has left the send buffer
    (max 2 s). Otherwise a busy link (a file transfer) would drop it.
 2. **After connect:** any further negotiation (ICE restart after a network change, codec changes,
-   future camera) uses the **"perfect negotiation" pattern over the `control` channel**. The
+   future media) uses the **"perfect negotiation" pattern over the `control` channel**. The
    user never copies anything again for that session. The answerer is the *polite* peer: on an
    offer collision it rolls back and accepts the other side's offer. Incoming `sdp`/`ice`
    messages are processed strictly in order.
@@ -229,7 +234,7 @@ CC1.<base64url( deflate-raw( JSON{ t: "offer"|"answer", sdp: "...", v: 1 } ) )>
 
 - `CC1.` prefix: version, and it lets us reject garbage pasted by mistake with a clear error.
 - `CompressionStream('deflate-raw')` is built into Chromium, so no dependency is needed.
-  Measured: about 2.6k characters per payload (3 media slots + data). That is fine for chat
+  Measured: about 2.9k characters per payload (4 media slots + data). That is fine for chat
   apps. If needed, we can strip unused SDP lines later.
 - Whitespace is stripped before decoding, because chat apps often wrap long strings.
   Decompression is capped at 256 KB (decompression-bomb guard).
@@ -403,7 +408,41 @@ Each side takes both DTLS fingerprints from the SDP (`a=fingerprint`), sorts the
 - `[ PIP ]` → native `video.requestPictureInPicture()`. It works in Electron and floats
   always-on-top, so no custom window is needed.
 
-## 9. Message protocol (DataChannels)
+## 9. Camera
+
+- `media/camera.js`, on its own `camera` slot. The camera opens only when the user presses
+  TOGGLE_CAM and closes with it or with the call. Being on is never remembered.
+- Captured at up to 1080p30. CAMERA_QUALITY (1080p / 720p / 480p) limits what is *sent*
+  (`scaleResolutionDownBy`), so a change applies at once and does not reopen the camera.
+  Max bitrate 3.5 / 2 / 0.8 Mbps, `maintain-framerate`: sharpness gives way before motion.
+- The mic and the camera carry the same stream id, so the receiver keeps lips and voice in sync.
+- The sender sees itself mirrored; the peer gets the picture as it is.
+- **Codec: VP9 → H.264 → VP8.** Not the screen-share order: measured on camera-like content (photo
+  texture, motion, sensor noise) at 1080p30, i5-13500H, PSNR against the clean picture:
+
+  | Codec (encoder) | 0.4 Mbps | 1.2 Mbps | 4 Mbps | full resolution after |
+  |---|---|---|---|---|
+  | **VP9** (Intel hardware) | **1080p, 41.2 dB** | 1080p, 41.6 dB | 1080p, 41.0 dB | < 2 s |
+  | H.264 (hardware) | 720p, 38.4 dB | **1080p, 42.6 dB** | **1080p, 42.7 dB** | < 2 s |
+  | AV1 (software) | 540p, 35.8 dB | 720p, 38.7 dB | 1080p, 40.2 dB | > 10 s |
+  | VP8 (software) | 270p, 33.1 dB | 360p, 34.6 dB | 540p, 36.2 dB | not reached |
+
+- **Shared engine** (`media/video-link.js`): encoder choice, the CPU fallback and the statistics are
+  the same code for the screen and the camera.
+- **Slow links.** WebRTC lowers the resolution in small steps and climbs back. Two things needed help,
+  both found by sending a call through a rate-limited UDP proxy:
+  - *Idle slots are switched off* (`encoding.active = false`, `park()`). An unused audio sender still
+    has its bitrate reserved: the empty system-audio slot kept ~200 kbps away from the video, which
+    on a slow link left the camera at its 30 kbps minimum for good. Screen share gains from this too.
+  - *Sudden collapse* (`media/budget.js`). From 3 Mbps to 250 kbps, WebRTC alone froze the picture and
+    broke up the voice for 6–12 s. The camera now checks its bitrate budget twice a second and
+    drops to 540p or 360p at once, then goes up one step at a time: about 3 s of trouble.
+- With a screen share running, the screen has priority `medium` and the camera `low`: WebRTC gives the
+  screen twice the camera's part of a tight link.
+- The slot is optional. With a peer on v0.2.6 or older the call works and TOGGLE_CAM stays disabled.
+- Tests use Chromium's fake cameras, never a real one.
+
+## 10. Message protocol (DataChannels)
 
 All messages are JSON with a version and a type:
 
@@ -413,6 +452,7 @@ All messages are JSON with a version and a type:
 { "v": 1, "type": "bye" }
 { "v": 1, "type": "state",   "mic": true, "deaf": false }
 { "v": 1, "type": "share",   "active": true, "audio": true }
+{ "v": 1, "type": "camera",  "active": true }
 { "v": 1, "type": "sdp",   "description": { "type": "offer", "sdp": "..." } }
 { "v": 1, "type": "ice",   "candidate": { ... } }
 ```
@@ -426,7 +466,7 @@ All messages are JSON with a version and a type:
   Messages are timestamped with the **local receive time**, because the peer's clock is not
   trusted.
 
-## 10. File transfer
+## 11. File transfer
 
 ```
 sender                                   receiver
@@ -465,7 +505,7 @@ sender                                   receiver
 - **UI:** transfers are lines in the chat (`[ + ]` button or drag & drop). Programs and scripts
   get a warning before ACCEPT. Progress shows bar, %, speed and ETA. OPEN_FOLDER on receipt.
 
-## 11. Notifications
+## 12. Notifications
 
 - **Sounds** (`media/sounds.js`): synthesized with Web Audio, so there are no sound files. One
   `AudioContext`, routed to AUDIO_OUT through `Speakers` (`AudioContext.setSinkId`).
@@ -490,7 +530,7 @@ sender                                   receiver
   `{ notify: false }`, and `ended` has a `reason`, so our own TERMINATE_LINK (`local`) never
   raises an alarm.
 
-## 12. UI
+## 13. UI
 
 The default TERMINAL theme has the same 4-panel layout as the original:
 

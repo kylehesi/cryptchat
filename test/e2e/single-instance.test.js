@@ -9,7 +9,8 @@ const { e2e, ROOT } = require('./harness');
 /** Starts another CryptChat process on `userData`; resolves with its exit code (or 'running'). */
 function launch(t, userData, waitMs) {
   const boot = path.join(t.tmp, `boot-${Date.now()}.js`);
-  fs.writeFileSync(boot, `require('electron').app.setPath('userData', ${JSON.stringify(userData)});\nrequire(${JSON.stringify(path.join(ROOT, 'src', 'main', 'main.js'))});\n`);
+  const quiet = t.visible ? '' : `require(${JSON.stringify(path.join(__dirname, 'quiet.js'))}).keepQuiet();\n`; // a process of its own
+  fs.writeFileSync(boot, `${quiet}require('electron').app.setPath('userData', ${JSON.stringify(userData)});\nrequire(${JSON.stringify(path.join(ROOT, 'src', 'main', 'main.js'))});\n`);
   const child = spawn(process.execPath, [boot], { stdio: 'ignore' });
   return new Promise((resolve) => {
     const timer = setTimeout(() => resolve({ code: 'running', child }), waitMs);

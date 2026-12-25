@@ -113,4 +113,4 @@ e2e('notifications', async (t) => {
   await t.js(b, `document.querySelector('[data-test-sound="disconnect"]').click()`);
   t.equal((await after(t, b, mark)).at(-1), 'disconnect', 'TEST buttons still preview the sound');
   await t.change(b, '#notify-settings [data-key="eventsEnabled"]', true, 'checked');
-});
+}, { visible: true });

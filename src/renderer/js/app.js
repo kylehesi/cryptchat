@@ -1,5 +1,6 @@
 import { Chat } from './chat/chat.js';
 import { log } from './core/logger.js';
+import { Camera } from './media/camera.js';
 import { Microphone } from './media/microphone.js';
 import { SoundBoard } from './media/sounds.js';
 import { Speakers } from './media/speakers.js';
@@ -12,6 +13,7 @@ import { Verification } from './security/verification.js';
 import { FileTransfers } from './transfer/file-transfer.js';
 import { mountAudioSettings } from './ui/audio-settings.js';
 import { mountAvPanel } from './ui/av-panel.js';
+import { mountCameraPanel } from './ui/camera-panel.js';
 import { mountChatPanel } from './ui/chat-panel.js';
 import { mountConnectionPanel } from './ui/connection-panel.js';
 import { mountCopyLog } from './ui/copy-log-button.js';
@@ -69,6 +71,7 @@ const sounds = new SoundBoard(speakers);
 const attention = new Attention();
 const voice = new Voice({ connection, microphone, speakers, activity: new VoiceActivity() });
 const screenShare = new ScreenShare({ connection, voice, speakers });
+const camera = new Camera({ connection });
 const verification = new Verification(connection);
 const transfers = new FileTransfers(connection);
 const chat = new Chat(connection);
@@ -184,6 +187,20 @@ mountScreenPanel({
   },
 });
 
+// After the screen panel: both decide about [FULL], the camera only when no screen is shared.
+mountCameraPanel({
+  camera,
+  screenShare,
+  els: {
+    button: $('btn-camera'),
+    localCard: $('peer-local'),
+    remoteCard: $('peer-remote'),
+    fullButton: $('btn-fullscreen'),
+    sourceSelect: $('camera-src'),
+    qualitySelect: $('camera-quality'),
+  },
+});
+
 mountScreenView({
   screenShare,
   chat,
@@ -210,6 +227,7 @@ mountNotifications({
   transfers,
   voice,
   screenShare,
+  camera,
   els: {
     chatPanel: document.querySelector('.panel-chat'),
     chatLog: $('chat-log'),
@@ -227,7 +245,7 @@ mountNotifications({
 window.addEventListener('beforeunload', () => connection.terminate());
 
 // Development only (never in a packaged build): poke at the live objects from DevTools (F12).
-if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, networkSettings, verification, transfers, speakers, sounds, attention, privacy, theme };
+if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, transfers, speakers, sounds, attention, privacy, theme };
 
 const { electron, chrome } = window.cc.versions;
 log.info(`--- SYSTEM BOOT --- CryptChat v${window.cc.version}`);
@@ -252,6 +270,7 @@ microphone
   .then(() => speakers.refreshDevices())
   .then(() => log.info(`Audio subsystem: ${microphone.devices.length} input / ${speakers.devices.length} output device(s) found.`))
   .catch((error) => log.err(`Could not list audio devices (${error.name}).`));
+camera.refreshDevices().catch((error) => log.err(`Could not list cameras (${error.name}).`)); // names only, nothing opens
 microphone.addEventListener('track', ({ detail }) => {
   if (detail.track && microphone.labelsHidden) microphone.refreshDevices().then(() => speakers.refreshDevices());
 });

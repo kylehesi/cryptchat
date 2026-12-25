@@ -1,7 +1,7 @@
 'use strict';
 
 // Receiving files: the renderer streams chunks here over IPC and we write them straight to disk,
-// so file size is never limited by RAM. See ARCHITECTURE §10.
+// so file size is never limited by RAM. See ARCHITECTURE §11.
 //
 // Safety:
 // - The peer-supplied name is reduced to a safe Windows file name (no path parts, no reserved

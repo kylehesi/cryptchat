@@ -62,7 +62,7 @@ export function bindVolume(input, initial, label, setVolume, output = null) {
   });
 }
 
-function fillSelect(select, devices, selectedId) {
+export function fillSelect(select, devices, selectedId) {
   select.replaceChildren(
     ...devices.map((device) => {
       const option = document.createElement('option');

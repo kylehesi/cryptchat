@@ -12,8 +12,8 @@
   <b><a href="#download">Download</a></b> · <a href="#features">Features</a> · <a href="#how-it-works">How it works</a> · <a href="#security-honestly">Security</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-CryptChat connects two Windows PCs directly for **voice calls, screen sharing with system audio,
-file transfer and chat**. You swap two codes through any messenger, and from then on everything
+CryptChat connects two Windows PCs directly for **voice and video calls, screen sharing with
+system audio, file transfer and chat**. You swap two codes through any messenger, and from then on everything
 flows straight between the two machines, encrypted. No account, and no server of ours in
 between: public STUN servers only tell each PC its own address, and a TURN relay is used only if
 you set one up.
@@ -29,6 +29,7 @@ encryption, and a code to read aloud that proves nobody is listening in.
 <table>
   <tr><td width="31%"><b>No account, no middleman</b></td><td>You swap two codes through any messenger and the call runs PC to PC. Nothing to sign up for, nothing kept on anyone's server.</td></tr>
   <tr><td width="31%"><b>Screen sharing that stays sharp</b></td><td>AV1 keeps small text readable even on a 1 Mbps link. Share a window or a whole screen with its sound, without your friend hearing their own voice back, and switch what you share without stopping.</td></tr>
+  <tr><td width="31%"><b>Camera, up to 1080p</b></td><td>Off until you turn it on, in every call. When the connection gets slow the picture gets softer step by step instead of freezing, and climbs back by itself.</td></tr>
   <tr><td width="31%"><b>Proof nobody is listening</b></td><td>Both sides see a code (four words and a number) derived from the encryption keys. Read it aloud: if it matches, nobody is in the middle.</td></tr>
   <tr><td width="31%"><b>Files of any size</b></td><td>Streamed straight to disk once you accept, never overwriting anything, and marked as downloaded from the internet.</td></tr>
   <tr><td width="31%"><b>Tells you what your network needs</b></td><td>NAT_CHECK says before you start whether you need a TURN relay. HOLD_OPEN keeps a direct link possible while your friend pastes the code. RELAY_ONLY hides your IP address.</td></tr>

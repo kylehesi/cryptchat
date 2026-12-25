@@ -409,12 +409,86 @@
 
   .btn-row {
     flex: none;
-    grid-template-columns: 96px 96px 128px;
+    grid-template-columns: 84px 88px 104px 124px;
     gap: 8px;
   }
 
   .share-cell .btn {
     padding: 0 4px;
+  }
+
+  .btn.is-live,
+  .btn.is-live:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Camera pictures: this keeps the row at least as high as a 16:9 picture. */
+  &[data-camera='on']:not([data-screen='here']) .peers::before {
+    grid-area: 1 / 1;
+    padding-top: 56.25%;
+    content: '';
+  }
+
+  .peer-local { grid-area: 1 / 1; }
+  .peer-remote { grid-area: 1 / 2; }
+
+  .peer-card {
+    min-width: 0;
+  }
+
+  .peer-card.has-video {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: flex-start;
+    gap: 6px;
+    padding: 8px;
+
+    .peer-status,
+    .volume {
+      position: static;
+    }
+
+    > :not(.peer-video) {
+      background: var(--bg-overlay);
+      border-radius: 6px;
+    }
+
+    .peer-name {
+      padding: 2px 9px;
+      font-size: 13px;
+    }
+
+    .peer-status,
+    .volume {
+      height: 24px;
+      padding: 2px 9px;
+    }
+
+    .volume {
+      flex: 0 1 110px;
+    }
+
+    #btn-fullscreen {
+      display: inline-flex;
+      color: #ececec;
+    }
+
+    /* For finding out why a picture is bad; not something to look at all the time. */
+    .peer-video-stats {
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    &:hover .peer-video-stats {
+      opacity: 1;
+    }
+  }
+
+  .peer-card:fullscreen {
+    padding: 20px;
+    border-radius: 0;
   }
 
   /* One line whenever a share is running but its picture is not in the window */
@@ -525,6 +599,19 @@
       height: 52px;
       min-height: 0;
       padding: 0 10px;
+    }
+
+    &[data-camera='on'] {
+      --thumb: 108px;
+
+      .peer-card {
+        height: var(--thumb);
+      }
+
+      .peer-card.has-video:not(:fullscreen) .volume {
+        flex: 0 1 80px;
+        padding: 0;
+      }
     }
 
     .avatar {

@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.6**](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
+| [**v0.2.7**](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
+| [v0.2.6](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
 | [v0.2.5](#v025--tidy-repository) | 2026-10-29 | Internal working notes out of the repository |
 | [v0.2.4](#v024--release-polish) | 2026-10-29 | New README, MIT license, COPY_LOG, clearer errors, no mic at startup |
 | [v0.2.3](#v023--layout-polish) | 2026-10-18 | NAT_CHECK next to GENERATE_PAYLOAD, narrow left column again, larger minimum window |
@@ -15,6 +16,39 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.7 — Camera
+
+*2026-12-25*
+
+**Highlights**
+- **Camera**, up to 1080p at 30 fps. It is off until you press TOGGLE_CAM, in every call, and
+  closes with the call.
+- On a slow link the picture gets softer step by step instead of freezing, and climbs back by
+  itself.
+
+**Added**
+- The picture is on the person's card: large while nobody shares a screen, a thumbnail next to a
+  shared screen. Double-click your peer's picture, or press [FULL], for fullscreen.
+- Settings → CAMERA: CAMERA_SRC and CAMERA_QUALITY (1080p, 720p or 480p). Both can be changed
+  during the call without a gap.
+- Codec order for cameras, measured on camera-like content: VP9, H.264, VP8.
+- Tests open their windows outside the screen and never take the focus. `--visible` runs the ones
+  that need to be on the screen.
+
+**Changed**
+- Payloads are about 300 characters longer, because they describe the camera too.
+- Screen share and camera use the same code for encoder choice, CPU fallback and statistics. On a
+  tight link the shared screen gets the larger part.
+
+**Fixed**
+- The unused system-audio channel kept about 200 kbps reserved, which held video back on slow
+  links. Screen share benefits too.
+
+**Compatibility**
+- Calls with v0.2.6 and older still work. The camera needs v0.2.7 on both sides.
 
 ---
 

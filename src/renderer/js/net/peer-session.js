@@ -26,6 +26,8 @@ const MEDIA_SLOTS = [
   { name: 'mic', kind: 'audio' },
   { name: 'screen', kind: 'video' },
   { name: 'screenAudio', kind: 'audio' },
+  // Last and optional, so links with versions that had no camera (up to v0.2.6) still work.
+  { name: 'camera', kind: 'video', optional: true },
 ];
 
 const SCREEN_AUDIO_INDEX = MEDIA_SLOTS.findIndex((slot) => slot.name === 'screenAudio');
@@ -41,11 +43,18 @@ function prepareRemote(description) {
 // them later with setParameters() (see media/screen.js) without renegotiating.
 export const SCREEN_CODEC_ORDER = ['video/AV1', 'video/VP9', 'video/VP8', 'video/H264'];
 
-function preferScreenCodecs(transceiver) {
+// Camera codec order, best first. Measured on camera-like content (ARCHITECTURE §9): hardware VP9
+// is sharp from the first second and down to a few hundred kbps, hardware H.264 comes next, VP8
+// is the light baseline. AV1 has no hardware encoder on most PCs, and in software it needs
+// ~12 s to climb to full resolution, so it is not used for cameras.
+export const CAMERA_CODEC_ORDER = ['video/VP9', 'video/H264', 'video/VP8'];
+
+function preferCodecs(transceiver, order) {
+  if (!transceiver) return;
   const codecs = RTCRtpReceiver.getCapabilities('video')?.codecs ?? [];
   const rank = (codec) => {
-    const index = SCREEN_CODEC_ORDER.indexOf(codec.mimeType);
-    return index === -1 ? SCREEN_CODEC_ORDER.length : index; // rtx/red/fec and others keep their place after
+    const index = order.indexOf(codec.mimeType);
+    return index === -1 ? order.length : index; // rtx/red/fec and others keep their place after
   };
   try {
     transceiver.setCodecPreferences([...codecs].sort((a, b) => rank(a) - rank(b)));
@@ -86,7 +95,7 @@ export class PeerSession extends EventTarget {
       for (const slot of MEDIA_SLOTS) {
         this.slots[slot.name] = this.pc.addTransceiver(slot.kind, { direction: 'sendrecv' });
       }
-      preferScreenCodecs(this.slots.screen);
+      this.#finishSlots();
     }
 
     for (const { name, id } of CHANNELS) {
@@ -118,6 +127,20 @@ export class PeerSession extends EventTarget {
     this.pc.addEventListener('datachannel', ({ channel }) => this.#emit('datachannel', { channel }));
   }
 
+  /** Can this slot be used both ways? False for an optional slot the peer's version does not have. */
+  supports(slotName) {
+    return this.slots[slotName]?.currentDirection === 'sendrecv';
+  }
+
+  #finishSlots() {
+    preferCodecs(this.slots.screen, SCREEN_CODEC_ORDER);
+    preferCodecs(this.slots.camera, CAMERA_CODEC_ORDER);
+    // Same stream id = the receiver keeps them in sync (lips and voice).
+    const person = new MediaStream();
+    this.slots.mic.sender.setStreams(person);
+    this.slots.camera?.sender.setStreams(person);
+  }
+
   /** Opens an extra reliable, ordered channel over the existing SCTP link (no renegotiation). */
   openChannel(label) {
     return this.pc.createDataChannel(label, { ordered: true });
@@ -144,13 +167,14 @@ export class PeerSession extends EventTarget {
     const transceivers = this.pc.getTransceivers();
     MEDIA_SLOTS.forEach((slot, index) => {
       const transceiver = transceivers[index];
+      if (!transceiver && slot.optional) return; // the peer's version does not have it
       if (transceiver?.receiver.track.kind !== slot.kind) {
         throw new Error(`the OFFER comes from an incompatible CryptChat version (media slot "${slot.name}" does not match). Both sides need the same version.`);
       }
       transceiver.direction = 'sendrecv';
       this.slots[slot.name] = transceiver;
     });
-    preferScreenCodecs(this.slots.screen); // the answer lists codecs in our order
+    this.#finishSlots(); // the answer lists codecs in our order
 
     await this.pc.setLocalDescription();
     await this.#waitForIceGathering();

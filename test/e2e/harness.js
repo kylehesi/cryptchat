@@ -13,10 +13,13 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { app, BrowserWindow } = require('electron');
+const { keepQuiet } = require('./quiet');
 
 const ROOT = path.join(__dirname, '..', '..');
 const MAIN = path.join(ROOT, 'src', 'main', 'main.js');
 const PRELOAD = path.join(ROOT, 'src', 'preload', 'preload.js');
+
+const VISIBLE = Boolean(process.env.CC_VISIBLE || process.env.CI);
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -26,8 +29,21 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  * @param {{ timeoutMs?: number, switches?: [string, string?][], showWindows?: boolean, fakeMedia?: boolean }} [options]
  *   fakeMedia: false uses real capture devices. Needed for system-audio tests, because the fake
  *   switch also replaces loopback audio with a synthetic beep.
+ *   visible: true for tests that need real focus, floating windows or screen capture (see quiet.js).
  */
-function e2e(name, body, { timeoutMs = 180000, switches = [], showWindows = false, fakeMedia = true } = {}) {
+function e2e(name, body, { timeoutMs = 180000, switches = [], showWindows = false, fakeMedia = true, visible = false } = {}) {
+  if (visible && !VISIBLE) {
+    console.log(`SKIP ${name}: opens windows on the screen, run it with --visible`);
+    app.exit(0);
+    return;
+  }
+  if (!VISIBLE) keepQuiet();
+  // Electron would show an error dialog and wait for a click.
+  process.on('uncaughtException', (error) => {
+    console.log(`FAIL ${name}: ${error.stack}`);
+    app.exit(1);
+  });
+
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cryptchat-test-'));
   app.setPath('userData', path.join(tmp, 'userData'));
   app.setPath('downloads', path.join(tmp, 'downloads'));
@@ -105,6 +121,7 @@ function makeContext(a, b, tmp) {
   const t = {
     a,
     b,
+    visible: VISIBLE,
     tmp,
     checks: 0,
     downloads: path.join(tmp, 'downloads', 'CryptChat'),

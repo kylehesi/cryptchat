@@ -126,20 +126,24 @@
 
           <div class="peers">
             <article class="peer-card peer-local" id="peer-local">
+              <video class="peer-video" autoplay playsinline muted hidden></video>
               <div class="avatar">L</div>
               <span class="peer-name" data-label>LOCAL_USR</span>
               <span class="peer-status">
                 <svg class="icon" data-role="mic" aria-label="Microphone"><use href="#i-mic"/></svg>
                 <svg class="icon" data-role="audio" aria-label="Audio output"><use href="#i-headphones"/></svg>
               </span>
+              <span class="peer-video-stats" hidden></span>
             </article>
             <article class="peer-card peer-remote" id="peer-remote">
+              <video class="peer-video" autoplay playsinline muted hidden></video>
               <div class="avatar">R</div>
               <span class="peer-name">REMOTE_USR</span>
               <span class="peer-status">
                 <svg class="icon" data-role="mic" aria-label="Microphone"><use href="#i-mic"/></svg>
                 <svg class="icon" data-role="audio" aria-label="Audio output"><use href="#i-headphones"/></svg>
               </span>
+              <span class="peer-video-stats" hidden></span>
               <input class="volume" id="vol-voice" type="range" min="0" max="100" step="5" value="100"
                      aria-label="Peer voice volume" title="VOICE_VOL 100%" disabled>
               <button class="btn btn-tiny" id="btn-fullscreen" type="button" disabled data-label>[FULL]</button>
@@ -165,6 +169,7 @@
             <div class="btn-row">
               <button class="btn" id="btn-mic" type="button" data-sound="none" data-label>TOGGLE_MIC</button>
               <button class="btn" id="btn-deafen" type="button" data-sound="none" data-label>DEAFEN</button>
+              <button class="btn" id="btn-camera" type="button" data-sound="none" disabled data-label>TOGGLE_CAM</button>
               <!-- While sharing this cell splits into [ SWITCH ] [ STOP ] -->
               <div class="share-cell">
                 <button class="btn" id="btn-switch" type="button" title="Share another screen or window without stopping" hidden data-label>SWITCH</button>
@@ -236,6 +241,19 @@
         <label class="check"><input type="checkbox" data-key="echoCancellation"> <span data-label>ECHO_CANCELLATION</span></label>
         <label class="check"><input type="checkbox" data-key="noiseSuppression"> <span data-label>NOISE_SUPPRESSION</span></label>
         <label class="check"><input type="checkbox" data-key="autoGainControl"> <span data-label>AUTO_GAIN_CONTROL</span></label>
+      </fieldset>
+      <fieldset class="settings-group" id="camera-settings">
+        <legend class="field-label" data-label>CAMERA:</legend>
+        <label class="field-label" for="camera-src" data-label>CAMERA_SRC:</label>
+        <select id="camera-src" class="select">
+          <option data-label>[ NO DEVICES ]</option>
+        </select>
+        <label class="field-label" for="camera-quality" data-label>CAMERA_QUALITY (the most it sends; a slow link lowers it by itself):</label>
+        <select id="camera-quality" class="select">
+          <option value="1080p">1080p (default)</option>
+          <option value="720p">720p</option>
+          <option value="480p">480p (saves data)</option>
+        </select>
       </fieldset>
       <fieldset class="settings-group">
         <legend class="field-label" data-label>VIDEO:</legend>
@@ -341,6 +359,8 @@
         <h3 data-label>03 // TALK &amp; CHAT</h3>
         <p>Pick your microphone in <kbd data-label>MIC_SRC</kbd> and your speakers or headset in <kbd data-label>AUDIO_OUT</kbd>. <kbd data-label>TOGGLE_MIC</kbd> mutes you,
            <kbd data-label>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
+        <p><kbd data-label>TOGGLE_CAM</kbd> turns your camera on and off. It is off until you press it, in every call. You see yourself mirrored; your
+           peer does not. Double-click your peer's picture for fullscreen. Pick the camera and its quality in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>CAMERA:</span></p>
       </section>
       <section>
         <h3 data-label>04 // SHARE SCREEN</h3>

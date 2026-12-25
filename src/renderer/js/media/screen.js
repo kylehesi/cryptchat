@@ -2,9 +2,7 @@
 // 'screen' / 'screenAudio' slots with replaceTrack(): no renegotiation, no dummy track.
 // Never touches the DOM.
 //
-// Codec: every codec is negotiated up front (best first, see SCREEN_CODEC_ORDER), and the
-// encoder is picked per share with RTCRtpEncodingParameters.codec. In AUTO mode, if the encoder
-// is CPU-bound for a few seconds, it steps down AV1 → VP9 → VP8 on the fly.
+// Encoder choice, CPU fallback (AV1 → VP9 → VP8) and statistics: see video-link.js.
 //
 // Events (CustomEvent.detail):
 //   'local'         { sourceId, name, withAudio, preset } | null   what we are broadcasting
@@ -14,6 +12,7 @@
 
 import { log, secret } from '../core/logger.js';
 import { SCREEN_CODEC_ORDER } from '../net/peer-session.js';
+import { park, tune, VideoEncoder, VideoReceiverStats } from './video-link.js';
 import { clampVolume, loadVolume, saveVolume } from './volume.js';
 
 const VOLUME_KEY = 'cc.volume.system';
@@ -28,14 +27,12 @@ export const CODEC_CHOICES = ['auto', 'AV1', 'VP9', 'VP8', 'H264'];
 
 const SYSTEM_AUDIO_BITRATE = 128_000;
 const STATS_INTERVAL_MS = 2000;
-const CPU_STRIKES_TO_FALL_BACK = 3; // 3 × 2 s of "cpu" limitation
 const STORAGE_KEY = 'cc.video';
 
 export class ScreenShare extends EventTarget {
   /** @type {{ sourceId: string, name: string, withAudio: boolean, preset: string } | null} */
   local = null;
   remote = { active: false, audio: false, videoTrack: null };
-  codecChoice = loadCodecChoice();
   /** Volume of the peer's shared system audio, 0–1. Remembered on this PC. */
   audioVolume = loadVolume(VOLUME_KEY);
 
@@ -43,11 +40,8 @@ export class ScreenShare extends EventTarget {
   #tracks = [];
   #remoteAudio = new Audio();
   #statsTimer = null;
-  #lastOut = null;
-  #lastIn = null;
-  #cpuStrikes = 0;
-  #cpuBanned = new Set(); // codecs that were too slow on this PC in this session
-  #loggedEncoder = null;
+  #encoder = new VideoEncoder({ slot: 'screen', label: 'Screen', codecOrder: SCREEN_CODEC_ORDER });
+  #inbound = new VideoReceiverStats();
 
   /**
    * @param {{ connection: import('../net/connection.js').Connection,
@@ -57,6 +51,7 @@ export class ScreenShare extends EventTarget {
   constructor({ connection, voice, speakers }) {
     super();
     this.connection = connection;
+    this.#encoder.codecChoice = loadCodecChoice();
     this.#remoteAudio.autoplay = true;
     this.#remoteAudio.volume = this.audioVolume;
     speakers.attach(this.#remoteAudio); // the peer's system audio follows AUDIO_OUT too
@@ -81,6 +76,10 @@ export class ScreenShare extends EventTarget {
     voice.addEventListener('local-state', ({ detail }) => {
       this.#remoteAudio.muted = detail.deafened;
     });
+  }
+
+  get codecChoice() {
+    return this.#encoder.codecChoice;
   }
 
   listSources() {
@@ -127,10 +126,11 @@ export class ScreenShare extends EventTarget {
     await screen.sender.replaceTrack(video);
     await screenAudio.sender.replaceTrack(audio);
     for (const track of previous) track.stop();
-    this.#cpuStrikes = 0;
-    this.#loggedEncoder = null;
-    await this.#configureVideoSender(settings);
-    if (audio) await tune(screenAudio.sender, { maxBitrate: SYSTEM_AUDIO_BITRATE });
+    this.#encoder.reset();
+    // On a tight link the shared screen gets twice the camera's part: text has to stay readable.
+    await this.#encoder.configure({ ...settings, priority: 'medium' });
+    if (audio) await tune(screenAudio.sender, { active: true, maxBitrate: SYSTEM_AUDIO_BITRATE });
+    else await park(screenAudio.sender);
 
     // The user closed the shared window, or Windows revoked the capture.
     video.addEventListener('ended', () => {
@@ -150,11 +150,13 @@ export class ScreenShare extends EventTarget {
     if (!this.local) return;
     this.#stopTracks();
     if (this.#session) {
-      await this.#session.slots.screen.sender.replaceTrack(null);
-      await this.#session.slots.screenAudio.sender.replaceTrack(null);
+      const { screen, screenAudio } = this.#session.slots;
+      await screen.sender.replaceTrack(null);
+      await screenAudio.sender.replaceTrack(null);
+      if (!this.#tracks.length) await this.#park(screen, screenAudio); // unless a new share has started meanwhile
     }
     this.local = null;
-    this.#lastOut = null;
+    this.#encoder.reset();
     this.#emit('local', null);
     this.#emit('local-stats', null);
     this.#sendState();
@@ -170,124 +172,28 @@ export class ScreenShare extends EventTarget {
   /** 'auto' or a codec name. Applies immediately if a broadcast is running. */
   async setCodecChoice(choice) {
     if (!CODEC_CHOICES.includes(choice)) return;
-    this.codecChoice = choice;
     saveCodecChoice(choice);
-    this.#cpuStrikes = 0;
-    if (this.local) await this.#configureVideoSender(PRESETS[this.local.preset] ?? PRESETS.detail);
+    await this.#encoder.setCodecChoice(choice);
   }
-
-  // --- encoder setup ---------------------------------------------------------------------
-
-  /** Negotiated video codecs on the screen sender, without rtx/red/fec helpers. */
-  #negotiatedCodecs() {
-    const codecs = this.#session?.slots.screen.sender.getParameters().codecs ?? [];
-    return codecs.filter((codec) => !/\/(rtx|red|ulpfec|flexfec)$/i.test(codec.mimeType));
-  }
-
-  #pickCodec() {
-    const negotiated = this.#negotiatedCodecs();
-    const find = (mime) => negotiated.find((codec) => codec.mimeType.toLowerCase() === mime.toLowerCase());
-
-    if (this.codecChoice !== 'auto') {
-      const wanted = find(`video/${this.codecChoice}`);
-      if (wanted) return wanted;
-      log.warn(`${this.codecChoice} is not available on this link (peer does not support it). Using AUTO.`);
-    }
-    for (const mime of SCREEN_CODEC_ORDER) {
-      const codec = find(mime);
-      if (codec && !this.#cpuBanned.has(mime)) return codec;
-    }
-    return negotiated[0] ?? null;
-  }
-
-  async #configureVideoSender(settings) {
-    const codec = this.#pickCodec();
-    const encoding = { maxBitrate: settings.maxBitrate, maxFramerate: settings.fps };
-    if (codec) encoding.codec = { mimeType: codec.mimeType, clockRate: codec.clockRate, sdpFmtpLine: codec.sdpFmtpLine };
-    await tune(this.#session.slots.screen.sender, encoding, settings.degradation);
-  }
-
-  // --- live statistics -------------------------------------------------------------------
 
   async #tick() {
     const session = this.#session;
-    if (!session) return;
-    if (this.local) await this.#tickOutbound(session).catch(() => {});
-    if (this.remote.active) await this.#tickInbound(session).catch(() => {});
-  }
-
-  async #tickOutbound(session) {
-    const stats = await session.slots.screen.sender.getStats();
-    let out = null;
-    stats.forEach((report) => {
-      if (report.type === 'outbound-rtp' && report.kind === 'video') out = report;
-    });
-    if (!out || session !== this.#session || !this.local) return;
-
-    const codec = stats.get(out.codecId)?.mimeType?.replace('video/', '') ?? '?';
-    const kbps = rate(this.#lastOut, out, 'bytesSent');
-    this.#lastOut = out;
-    const hardware = out.powerEfficientEncoder === true;
-    const detail = {
-      codec, impl: hardware ? 'hardware' : 'software', width: out.frameWidth ?? 0, height: out.frameHeight ?? 0,
-      fps: Math.round(out.framesPerSecond ?? 0), kbps, limit: out.qualityLimitationReason ?? 'none',
-    };
-    this.#emit('local-stats', detail);
-
-    if (codec !== '?' && this.#loggedEncoder !== codec) {
-      this.#loggedEncoder = codec;
-      log.info(`Screen encoder: ${codec} (${detail.impl}${out.encoderImplementation ? `, ${out.encoderImplementation}` : ''})`);
+    if (this.local) {
+      const detail = await this.#encoder.sample().catch(() => null);
+      if (detail && this.local && session === this.#session) this.#emit('local-stats', detail);
     }
-    await this.#cpuFallback(`video/${codec}`, detail.limit);
-  }
-
-  /** AUTO mode: an encoder that cannot keep up for ~6 s is replaced by the next codec. */
-  async #cpuFallback(mime, limit) {
-    if (this.codecChoice !== 'auto' || limit !== 'cpu') {
-      this.#cpuStrikes = 0;
-      return;
+    if (this.remote.active && session === this.#session) {
+      const detail = await this.#inbound.sample(session.slots.screen.receiver).catch(() => null);
+      if (detail && this.remote.active && session === this.#session) this.#emit('remote-stats', detail);
     }
-    this.#cpuStrikes += 1;
-    if (this.#cpuStrikes < CPU_STRIKES_TO_FALL_BACK) return;
-    this.#cpuStrikes = 0;
-
-    const current = SCREEN_CODEC_ORDER.findIndex((entry) => entry.toLowerCase() === mime.toLowerCase());
-    const negotiated = new Set(this.#negotiatedCodecs().map((codec) => codec.mimeType.toLowerCase()));
-    const next = SCREEN_CODEC_ORDER.slice(current + 1).find((entry) => negotiated.has(entry.toLowerCase()));
-    if (current === -1 || !next) return; // already on the lightest codec
-
-    this.#cpuBanned.add(SCREEN_CODEC_ORDER[current]);
-    log.warn(`Screen encoder overloaded (CPU): switching ${mime.replace('video/', '')} → ${next.replace('video/', '')}.`);
-    await this.#configureVideoSender(PRESETS[this.local.preset] ?? PRESETS.detail);
-  }
-
-  async #tickInbound(session) {
-    const stats = await session.slots.screen.receiver.getStats();
-    let inbound = null;
-    stats.forEach((report) => {
-      if (report.type === 'inbound-rtp' && report.kind === 'video') inbound = report;
-    });
-    if (!inbound || session !== this.#session || !this.remote.active) return;
-
-    const previous = this.#lastIn;
-    this.#lastIn = inbound;
-    const lost = previous ? inbound.packetsLost - previous.packetsLost : 0;
-    const received = previous ? inbound.packetsReceived - previous.packetsReceived : 0;
-    this.#emit('remote-stats', {
-      codec: stats.get(inbound.codecId)?.mimeType?.replace('video/', '') ?? '?',
-      width: inbound.frameWidth ?? 0,
-      height: inbound.frameHeight ?? 0,
-      fps: Math.round(inbound.framesPerSecond ?? 0),
-      kbps: rate(previous, inbound, 'bytesReceived'),
-      lossPct: lost + received > 0 ? Math.max(0, (lost / (lost + received)) * 100) : 0,
-    });
   }
 
   // --- session lifecycle -----------------------------------------------------------------
 
   #attach(session) {
     this.#session = session;
-    this.#cpuBanned.clear();
+    this.#encoder.attach(session);
+    this.#park(session.slots.screen, session.slots.screenAudio);
     this.remote.videoTrack = session.slots.screen.receiver.track;
     this.#remoteAudio.srcObject = new MediaStream([session.slots.screenAudio.receiver.track]);
     this.#remoteAudio.play().catch(() => {});
@@ -301,7 +207,7 @@ export class ScreenShare extends EventTarget {
     this.#statsTimer = null;
     this.#stopTracks();
     this.#session = null;
-    this.#lastOut = this.#lastIn = null;
+    this.#encoder.detach();
     this.#remoteAudio.srcObject = null;
     if (this.local) {
       this.local = null;
@@ -310,6 +216,10 @@ export class ScreenShare extends EventTarget {
     }
     this.remote.videoTrack = null;
     this.#setRemote(false, false);
+  }
+
+  async #park(...slots) {
+    for (const { sender } of slots) await park(sender);
   }
 
   #stopTracks() {
@@ -326,7 +236,7 @@ export class ScreenShare extends EventTarget {
     this.remote.active = active;
     this.remote.audio = audio;
     if (!active) {
-      this.#lastIn = null;
+      this.#inbound.reset();
       this.#emit('remote-stats', null);
     }
     if (changed) log.info(active ? `Peer started broadcasting${audio ? ' (with system audio)' : ''}.` : 'Peer stopped broadcasting.');
@@ -336,25 +246,6 @@ export class ScreenShare extends EventTarget {
   #emit(type, detail) {
     this.dispatchEvent(new CustomEvent(type, { detail }));
   }
-}
-
-async function tune(sender, encoding, degradationPreference) {
-  const params = sender.getParameters();
-  if (!params.encodings?.length) params.encodings = [{}];
-  Object.assign(params.encodings[0], encoding);
-  if (degradationPreference) params.degradationPreference = degradationPreference;
-  try {
-    await sender.setParameters(params);
-  } catch (error) {
-    log.warn(`Could not apply encoder settings: ${error.message}`);
-  }
-}
-
-/** kbps between two RTC stats reports (null on the first sample). */
-function rate(previous, current, field) {
-  if (!previous) return null;
-  const seconds = (current.timestamp - previous.timestamp) / 1000;
-  return seconds > 0 ? Math.max(0, Math.round(((current[field] - previous[field]) * 8) / 1000 / seconds)) : null;
 }
 
 function loadCodecChoice() {

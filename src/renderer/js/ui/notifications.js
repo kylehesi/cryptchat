@@ -3,7 +3,7 @@
 //   chat message, incoming file, file received   → 'message' + highlight the line and chat panel
 //   peer terminated / link lost / ICE-DTLS failed → 'disconnect' + highlight peer card, link status, log
 //   link up / restored, warnings and errors       → 'console' + highlight the log line and panel
-//   our mic/deafen toggles, screen share on/off   → UI 'on' / 'off'
+//   our mic/deafen toggles, screen share and camera on/off → UI 'on' / 'off'
 //   any button press                              → UI click (buttons with data-sound="none" play their own)
 //
 // The taskbar flashes for everything except UI sounds, and only while the window is in the background.
@@ -13,7 +13,7 @@ import { log } from '../core/logger.js';
 const STORAGE_KEY = 'cc.notify';
 const DEFAULTS = { eventsEnabled: true, uiEnabled: true, flashEnabled: true, volume: 0.6 };
 
-export function mountNotifications({ sounds, attention, connection, chat, transfers, voice, screenShare, els }) {
+export function mountNotifications({ sounds, attention, connection, chat, transfers, voice, screenShare, camera, els }) {
   const { chatPanel, chatLog, logPanel, logList, remoteCard, linkStatus, settings } = els;
 
   applySettings(loadSettings());
@@ -82,6 +82,14 @@ export function mountNotifications({ sounds, attention, connection, chat, transf
     peerSharing = detail.active;
     sounds.ui(peerSharing ? 'on' : 'off');
   });
+
+  let filming = false;
+  camera.addEventListener('local', ({ detail }) => {
+    if (Boolean(detail) === filming) return; // another camera, still on
+    filming = Boolean(detail);
+    sounds.ui(filming ? 'on' : 'off');
+  });
+  camera.addEventListener('remote', ({ detail }) => sounds.ui(detail.active ? 'on' : 'off'));
 
   // Any button press anywhere (settings, help, dialogs, chat...).
   document.addEventListener('click', (event) => {

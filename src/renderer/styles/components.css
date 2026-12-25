@@ -287,6 +287,154 @@
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+/* Camera on (ui/camera-panel.js): the picture fills the card, name and controls lie on top of it.
+   Without a shared screen the cards take the large area; next to one they are thumbnails. */
+.peer-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain; /* never crop a face */
+  background: #000000;
+}
+
+.peer-local .peer-video {
+  transform: scaleX(-1); /* like a mirror; the peer gets the picture as it is */
+}
+
+.peer-video-stats {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  max-width: calc(100% - 12px);
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.peer-card.has-video {
+  position: relative;
+  align-items: flex-end;
+  gap: 6px;
+  padding: 6px;
+  overflow: hidden;
+
+  .avatar {
+    display: none;
+  }
+
+  .peer-name {
+    flex: 0 1 auto;
+    margin-right: auto;
+  }
+
+  .peer-status {
+    align-items: center;
+    height: 20px;
+  }
+
+  .volume {
+    height: 20px;
+  }
+
+  > :not(.peer-video) {
+    z-index: 1;
+    background: rgba(0, 0, 0, 0.7);
+  }
+
+  .peer-name,
+  .peer-status,
+  .volume,
+  .peer-video-stats {
+    padding: 1px 7px;
+    color: #dcdcdc;
+  }
+
+  .volume {
+    flex: 0 1 84px;
+    width: 84px;
+    min-width: 44px;
+  }
+}
+
+.peer-card.has-video.is-speaking {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.peer-card:fullscreen {
+  padding: 16px;
+  border: 0;
+}
+
+/* Next to a shared screen: picture on the left, name and controls beside it. */
+:root[data-camera='on'][data-screen='here'] {
+  --thumb: 96px;
+
+  .peer-card {
+    height: var(--thumb);
+  }
+
+  .peer-card.has-video:not(:fullscreen) {
+    flex-wrap: wrap;
+    align-content: center;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px 6px calc(var(--thumb) * 16 / 9 + 10px);
+
+    .peer-video {
+      right: auto;
+      width: auto;
+      aspect-ratio: 16 / 9;
+    }
+
+    > :not(.peer-video) {
+      background: none;
+    }
+
+    .peer-name {
+      flex: 1 1 100%;
+    }
+
+    .peer-status {
+      padding-left: 7px;
+    }
+
+    .volume {
+      flex: 0 1 84px;
+      min-width: 40px;
+      padding: 0;
+    }
+
+    .peer-video-stats {
+      display: none;
+    }
+  }
+}
+
+:root[data-camera='on']:not([data-screen='here']) {
+  .peers {
+    flex: 1 1 auto;
+    min-height: 0;
+  }
+
+  .peer-card {
+    height: auto;
+  }
+
+  .screen {
+    flex: 0 0 52px;
+    min-height: 0;
+  }
+}
+
+.btn.is-live,
+.btn.is-live:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Settings */
 .settings-body {
   display: flex;

@@ -110,4 +110,4 @@ e2e('screen (local)', async (t) => {
     pattern.kill();
     patternB.kill();
   }
-}, { timeoutMs: 180000 });
+}, { visible: true, timeoutMs: 180000 });

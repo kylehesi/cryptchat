@@ -175,4 +175,4 @@ e2e('theme', async (t) => {
     await t.click(b, 'btn-share');
     await shot(b, 'stage-picker');
   }
-}, { timeoutMs: 120000 });
+}, { visible: true, timeoutMs: 120000 });

@@ -1,4 +1,4 @@
-// Envelope for every DataChannel message: { v, type, ...fields }. See ARCHITECTURE §9.
+// Envelope for every DataChannel message: { v, type, ...fields }. See ARCHITECTURE §10.
 
 export const PROTOCOL_VERSION = 1;
 export const MAX_MESSAGE_CHARS = 16 * 1024;

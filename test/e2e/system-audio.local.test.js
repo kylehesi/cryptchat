@@ -72,4 +72,4 @@ e2e('system audio (local)', async (t) => {
   } finally {
     pattern.kill();
   }
-}, { timeoutMs: 90000, fakeMedia: false });
+}, { visible: true, timeoutMs: 90000, fakeMedia: false });

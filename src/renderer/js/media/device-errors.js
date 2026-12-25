@@ -18,6 +18,23 @@ export function describeMicError(error) {
   }
 }
 
+/** getUserMedia() for the camera failed. */
+export function describeCameraError(error) {
+  switch (error?.name) {
+    case 'NotAllowedError':
+    case 'SecurityError':
+      return withName(error, 'Windows blocked access. In Windows Settings → Privacy & security → Camera, turn on "Let desktop apps access your camera"');
+    case 'NotFoundError':
+    case 'OverconstrainedError':
+      return withName(error, 'no camera found, or the selected one is gone. Plug one in or pick another in CAMERA_SRC (Settings)');
+    case 'NotReadableError':
+    case 'AbortError':
+      return withName(error, 'the camera could not start. Another app may be using it, its privacy shutter or key may be on, or Windows privacy settings block desktop apps. Close the other app or pick another camera in CAMERA_SRC (Settings)');
+    default:
+      return withName(error, error?.message || 'unknown error');
+  }
+}
+
 /** setSinkId() (AUDIO_OUT) failed. */
 export function describeOutputError(error) {
   switch (error?.name) {
