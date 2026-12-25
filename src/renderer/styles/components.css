@@ -1044,3 +1044,47 @@
 .btn-nat.is-ok { border-color: var(--accent); color: var(--accent); }
 .btn-nat.is-warn { border-color: var(--warn); color: var(--warn); }
 .btn-nat.is-err { border-color: var(--danger); color: var(--danger); }
+
+/* Contacts */
+.contact-text {
+  color: var(--text-dim);
+}
+
+.contacts-hint,
+.contacts-empty {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.contact-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contact {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+}
+
+.contact + .contact {
+  border-top: 1px solid var(--border);
+}
+
+.contact-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#contacts-status:empty {
+  display: none;
+}
+
+.payload-actions .btn {
+  padding: 0 8px;
+  white-space: nowrap;
+}

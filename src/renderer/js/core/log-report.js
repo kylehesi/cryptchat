@@ -2,7 +2,7 @@
 // whatever HIDE_IP_AND_PAYLOAD says, because the text is meant to be posted publicly:
 //   - IP addresses (v4 and v6),
 //   - STUN/TURN host names (custom TURN servers can identify the user),
-//   - payloads (CC1.…), should one ever end up in a message,
+//   - payloads (CC1.…, CC2.…), should one ever end up in a message,
 //   - anything a module marked with secret(): file names, window titles, aliases.
 // Never touches the DOM.
 
@@ -10,7 +10,7 @@ const IPV4 = /\b(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3
 // Compressed or full IPv6 (at least two groups with "::", or eight groups).
 const IPV6 = /\b(?:[0-9a-f]{1,4}:){7}[0-9a-f]{1,4}\b|\b(?:[0-9a-f]{1,4}:){1,7}:(?:[0-9a-f]{1,4}(?::[0-9a-f]{1,4}){0,6})?\b|::(?:[0-9a-f]{1,4}:){0,6}[0-9a-f]{1,4}\b/gi;
 const ICE_URL_HOST = /\b(stuns?|turns?):(?!\[)[^\s:?/]+/gi; // keeps the scheme and port
-const PAYLOAD = /\bCC1\.[A-Za-z0-9_-]{8,}/g;
+const PAYLOAD = /\b(CC[12])\.[A-Za-z0-9_-]{8,}/g;
 
 const LEVEL_TAGS = { info: 'INFO', ok: 'OK  ', warn: 'WARN', err: 'ERR ' };
 const MAX_REPORT_CHARS = 60000; // the clipboard bridge accepts 64 KiB
@@ -22,7 +22,7 @@ export function maskIps(text) {
 
 /** One log message, as it may be posted publicly. */
 export function redactMessage(text) {
-  return maskIps(String(text).replace(PAYLOAD, 'CC1.[payload]').replace(ICE_URL_HOST, '$1:[host]'));
+  return maskIps(String(text).replace(PAYLOAD, '$1.[payload]').replace(ICE_URL_HOST, '$1:[host]'));
 }
 
 const pad = (n) => String(n).padStart(2, '0');

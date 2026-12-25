@@ -23,7 +23,8 @@
 //
 // v1 keeps a single session. Groups later become a Map<peerId, PeerSession> (ARCHITECTURE §5.1).
 
-import { log } from '../core/logger.js';
+import { log, secret } from '../core/logger.js';
+import { codeTag, fromCode, isContactCode, pack, toCode, unpack } from './contact-code.js';
 import { buildRtcConfig, hasAnyTurn, hasCloudflare } from './ice-config.js';
 import { decodePayload, encodePayload, PayloadError } from './payload.js';
 import { PeerSession } from './peer-session.js';
@@ -39,12 +40,15 @@ export class Connection extends EventTarget {
   phase = 'idle';
   /** @type {PeerSession | null} */
   session = null;
+  /** The saved contact this link is with, or null. @type {{ id: string, name: string } | null} */
+  contact = null;
 
   #statsTimer = null;
   #restartTimer = null;
   #lostTimer = null;
   #holdTimer = null;
   #localSdp = null; // the last payload this side made (kept after the link ends: payloads are single-use)
+  #offerTag = null; // contact calls: which offer the answer must belong to (both sides)
   #routeKey = null;
   #lastSnapshot = null;
 
@@ -54,9 +58,15 @@ export class Connection extends EventTarget {
     this.networkSettings = networkSettings;
   }
 
+  /** CALL a saved contact: the same as generateOffer(), with a one-line code only they can read. */
+  callContact(contact) {
+    return this.generateOffer(contact);
+  }
+
   /** Offerer side: create a session and produce the offer payload. */
-  async generateOffer() {
+  async generateOffer(contact = null) {
     if (this.phase !== 'idle' || !this.#checkNetworkReady()) return;
+    this.contact = contact;
     this.#setPhase('gathering');
     log.info('Gathering ICE candidates for OFFER...');
 
@@ -65,7 +75,9 @@ export class Connection extends EventTarget {
       const offer = await this.session.createOffer();
       await this.#publishLocalPayload(offer);
       this.#setPhase('awaiting-answer');
-      log.info('Send this OFFER to your peer, then inject their ANSWER below.');
+      log.info(contact
+        ? `Send this code to ${secret(contact.name)}, then inject the code they send back.`
+        : 'Send this OFFER to your peer, then inject their ANSWER below.');
     } catch (error) {
       this.#fail('Could not create offer', error);
     }
@@ -75,7 +87,7 @@ export class Connection extends EventTarget {
   async inject(text) {
     let remote;
     try {
-      remote = await decodePayload(text);
+      remote = isContactCode(text) ? await openContactCode(text) : await decodePayload(text);
     } catch (error) {
       if (error instanceof PayloadError) {
         log.err(error.message);
@@ -85,12 +97,12 @@ export class Connection extends EventTarget {
     }
 
     // The most common mix-up: pasting what this side just made instead of the peer's reply.
-    if (this.#localSdp && remote.sdp === this.#localSdp) {
+    if (remote.own || (this.#localSdp && remote.sdp === this.#localSdp)) {
       log.err(`That is your own ${remote.type.toUpperCase()}. Send it to your peer, and paste here what they send back.`);
       return;
     }
 
-    const problem = wrongPayloadMessage(remote.type, this.phase);
+    const problem = wrongPayloadMessage(remote.type, this.phase) ?? this.#wrongContactMessage(remote);
     if (problem) {
       log.err(problem);
       return;
@@ -101,6 +113,20 @@ export class Connection extends EventTarget {
     } else {
       await this.#applyAnswer(remote);
     }
+  }
+
+  /** Why an answer does not belong to the call that is waiting for one, or null if it does. */
+  #wrongContactMessage(remote) {
+    if (remote.type !== 'answer') return null;
+    if (this.contact?.id !== remote.contact?.id) {
+      return this.contact
+        ? `You are calling ${secret(this.contact.name)}, but this ANSWER is not from them.`
+        : 'This is a code from a saved contact, but the OFFER waiting here was made with GENERATE_PAYLOAD. TERMINATE_LINK, then CALL them from CONTACTS.';
+    }
+    if (remote.contact && remote.offerTag.toHex() !== this.#offerTag.toHex()) {
+      return 'This ANSWER belongs to an older call. Send your contact the code shown above and inject their new reply.';
+    }
+    return null;
   }
 
   /** Sends a protocol message to the peer. Returns false if the channel is not open. */
@@ -124,7 +150,12 @@ export class Connection extends EventTarget {
   }
 
   async #answer(offer) {
+    this.contact = offer.contact ?? null;
     this.#setPhase('gathering');
+    if (offer.contact) {
+      this.#offerTag = await codeTag(offer.code);
+      log.info(`Call from your contact ${secret(offer.contact.name)}.`);
+    }
     log.info(`OFFER accepted (${formatCandidates(offer.sdp)}). Gathering ICE candidates for ANSWER...`);
 
     try {
@@ -182,7 +213,7 @@ export class Connection extends EventTarget {
     if (config.relayOnly) log.info('RELAY_ONLY: only TURN relay candidates are offered. Your IP stays hidden from the peer.');
     else if (!config.turn.urls.length && !extraTurn.length) log.info('No TURN relay configured: strict NATs (CGNAT) may fail to connect.');
 
-    const session = new PeerSession(buildRtcConfig(config, extraTurn), role);
+    const session = new PeerSession(buildRtcConfig(config, extraTurn), role, { dataFirst: Boolean(this.contact) });
     this.session = session;
 
     session.addEventListener('state', ({ detail }) => this.#onPeerState(session, detail.state));
@@ -204,7 +235,9 @@ export class Connection extends EventTarget {
       else detail.channel.close();
     });
     session.addEventListener('signal-error', ({ detail }) => {
-      if (session === this.session) log.warn(`Renegotiation failed: ${detail.error.message}`);
+      if (session !== this.session) return;
+      if (session.mediaReady) log.warn(`Renegotiation failed: ${detail.error.message}`);
+      else this.#fail('Could not set up voice and video', detail.error); // a contact call that never got going
     });
   }
 
@@ -212,6 +245,7 @@ export class Connection extends EventTarget {
     this.#stopTimers();
     if (!keepTransport) this.session?.close();
     this.session = null;
+    this.contact = null;
     this.#routeKey = null;
     this.#lastSnapshot = null;
     this.#setPhase('idle');
@@ -367,9 +401,17 @@ export class Connection extends EventTarget {
     }
 
     this.#localSdp = description.sdp;
-    const payload = await encodePayload(description);
+    const payload = this.contact ? await this.#sealContactCode(description) : await encodePayload(description);
     log.info(`${description.type.toUpperCase()} payload ready (${payload.length} chars).`);
     this.#emit('local-payload', { payload, type: description.type });
+  }
+
+  async #sealContactCode(description) {
+    const result = await window.cc.contacts.seal(this.contact.id, pack(description, this.#offerTag));
+    if (!result.ok) throw new Error(result.error);
+    const code = toCode(result.sealed);
+    if (description.type === 'offer') this.#offerTag = await codeTag(code);
+    return code;
   }
 
   /** Debug/test hook: force an ICE restart on a live link. */
@@ -393,12 +435,22 @@ export class Connection extends EventTarget {
   }
 }
 
+async function openContactCode(text) {
+  const { code, sealed } = fromCode(text);
+  const result = await window.cc.contacts.open(sealed);
+  if (!result.ok) throw new PayloadError(`Could not read the contact code: ${result.error}`);
+  if (!result.contact) {
+    throw new PayloadError('This code does not open with any contact saved here. It is cut off or changed, or one of you deleted the other: then link up with GENERATE_PAYLOAD and add each other again.');
+  }
+  return { ...unpack(result.bytes), contact: result.contact, own: result.own, code };
+}
+
 /** Why a pasted payload does not fit this side's state, or null if it does. */
 function wrongPayloadMessage(type, phase) {
   if (type === 'offer') {
     if (phase === 'idle') return null;
     if (phase === 'awaiting-answer') {
-      return "You both pressed GENERATE_PAYLOAD: that is your peer's OFFER, but this side made one too. Only one side generates. Either paste your OFFER on their side, or TERMINATE_LINK here and inject theirs.";
+      return "You both started: that is your peer's OFFER, but this side made one too. Only one side generates. Either paste your OFFER on their side, or TERMINATE_LINK here and inject theirs.";
     }
     return phase === 'connected' || phase === 'reconnecting'
       ? 'Got an OFFER, but you are already linked. TERMINATE_LINK first to start a new link.'

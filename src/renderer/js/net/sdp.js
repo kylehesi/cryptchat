@@ -58,3 +58,9 @@ export function withGeneration(candidate, generation) {
   }
   return [...base, 'generation', String(generation)].join(' ');
 }
+
+/** The m-line index of the system-audio slot: the second audio section (-1 if there is none). */
+export function screenAudioLine(sdp) {
+  const kinds = [...sdp.matchAll(/^m=(\w+)/gm)].map((match) => match[1]);
+  return kinds.indexOf('audio', kinds.indexOf('audio') + 1);
+}

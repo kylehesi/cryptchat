@@ -1,7 +1,8 @@
 // Envelope for every DataChannel message: { v, type, ...fields }. See ARCHITECTURE §10.
 
 export const PROTOCOL_VERSION = 1;
-export const MAX_MESSAGE_CHARS = 16 * 1024;
+// An SDP with all media slots is ~15k characters, more on PCs with many network adapters.
+export const MAX_MESSAGE_CHARS = 64 * 1024;
 
 export function encodeMessage(type, fields = {}) {
   return JSON.stringify({ ...fields, v: PROTOCOL_VERSION, type });

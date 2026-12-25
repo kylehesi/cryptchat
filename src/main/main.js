@@ -4,6 +4,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, clipboard, ipcMain, Menu, net, protocol, session } = require('electron');
 const { registerCapture } = require('./capture');
+const { registerContacts } = require('./contacts');
 const { registerSecureStore } = require('./secure-store');
 const { registerCloudflareTurn } = require('./cloudflare-turn');
 const { registerFileReceive } = require('./file-receive');
@@ -193,6 +194,7 @@ app.whenReady().then(() => {
   registerIpc();
   registerCapture({ isOwnOrigin });
   registerSecureStore({ isOwnOrigin });
+  registerContacts({ isOwnOrigin });
   registerCloudflareTurn({ isOwnOrigin });
   registerFileReceive({ isOwnOrigin });
   mainWindow = createMainWindow();

@@ -15,7 +15,7 @@
 // answerer is the "polite" peer: on an offer collision it rolls back and accepts the other offer.
 
 import { decodeMessage, encodeMessage } from './protocol.js';
-import { enableOpusHifi, withGeneration } from './sdp.js';
+import { enableOpusHifi, screenAudioLine, withGeneration } from './sdp.js';
 
 const ICE_GATHER_TIMEOUT_MS = 4000;
 // Candidate-pair states that mean Chromium is still checking (or already through).
@@ -30,11 +30,9 @@ const MEDIA_SLOTS = [
   { name: 'camera', kind: 'video', optional: true },
 ];
 
-const SCREEN_AUDIO_INDEX = MEDIA_SLOTS.findIndex((slot) => slot.name === 'screenAudio');
-
 // Every remote description passes through here before setRemoteDescription().
 function prepareRemote(description) {
-  return { type: description.type, sdp: enableOpusHifi(description.sdp, SCREEN_AUDIO_INDEX) };
+  return { type: description.type, sdp: enableOpusHifi(description.sdp, screenAudioLine(description.sdp)) };
 }
 
 // Screen-share codec order, best first. Measured on screen content (ARCHITECTURE §8): AV1 keeps
@@ -81,27 +79,29 @@ export class PeerSession extends EventTarget {
   /**
    * @param {RTCConfiguration} rtcConfig
    * @param {'offerer' | 'answerer'} role
+   * @param {{ dataFirst?: boolean }} [options]  dataFirst: the first offer/answer opens only the
+   *   DataChannels (that is what makes a contact's code one line, see contact-code.js). The media
+   *   slots follow in-band, and 'connected' is reported once they are there.
    */
-  constructor(rtcConfig, role) {
+  constructor(rtcConfig, role, { dataFirst = false } = {}) {
     super();
     this.role = role;
+    this.mediaReady = !dataFirst;
     this.pc = new RTCPeerConnection(rtcConfig);
     this.slots = {};
     this.channels = {};
 
     // The offerer defines the m-lines. The answerer must not add its own: they would not
     // match the offer. It adopts the offer's transceivers in acceptOffer() instead.
-    if (role === 'offerer') {
-      for (const slot of MEDIA_SLOTS) {
-        this.slots[slot.name] = this.pc.addTransceiver(slot.kind, { direction: 'sendrecv' });
-      }
-      this.#finishSlots();
-    }
+    if (role === 'offerer' && !dataFirst) this.#createSlots();
 
     for (const { name, id } of CHANNELS) {
       const channel = this.pc.createDataChannel(name, { negotiated: true, id, ordered: true });
       channel.addEventListener('open', () => {
-        if (name === 'control') this.#enableInBandSignaling();
+        if (name === 'control') {
+          this.#enableInBandSignaling();
+          if (!this.mediaReady && role === 'offerer') this.#createSlots(); // fires negotiationneeded
+        }
         this.#emit('channel-open', { name });
       });
       channel.addEventListener('close', () => this.#emit('channel-close', { name }));
@@ -119,6 +119,7 @@ export class PeerSession extends EventTarget {
     }
 
     this.pc.addEventListener('connectionstatechange', () => {
+      if (this.pc.connectionState === 'connected' && !this.mediaReady) return; // see #setMediaReady
       this.#emit('state', { state: this.pc.connectionState });
     });
 
@@ -130,6 +131,34 @@ export class PeerSession extends EventTarget {
   /** Can this slot be used both ways? False for an optional slot the peer's version does not have. */
   supports(slotName) {
     return this.slots[slotName]?.currentDirection === 'sendrecv';
+  }
+
+  #createSlots() {
+    for (const slot of MEDIA_SLOTS) {
+      this.slots[slot.name] = this.pc.addTransceiver(slot.kind, { direction: 'sendrecv' });
+    }
+    this.#finishSlots();
+  }
+
+  /** Answerer: takes over the transceivers the offer created (in m-line order, as recvonly). */
+  #adoptSlots() {
+    const transceivers = this.pc.getTransceivers();
+    MEDIA_SLOTS.forEach((slot, index) => {
+      const transceiver = transceivers[index];
+      if (!transceiver && slot.optional) return; // the peer's version does not have it
+      if (transceiver?.receiver.track.kind !== slot.kind) {
+        throw new Error(`the OFFER comes from an incompatible CryptChat version (media slot "${slot.name}" does not match). Both sides need the same version.`);
+      }
+      transceiver.direction = 'sendrecv';
+      this.slots[slot.name] = transceiver;
+    });
+    this.#finishSlots(); // the answer lists codecs in our order
+  }
+
+  #setMediaReady() {
+    if (this.mediaReady) return;
+    this.mediaReady = true;
+    if (this.pc.connectionState === 'connected') this.#emit('state', { state: 'connected' });
   }
 
   #finishSlots() {
@@ -163,18 +192,7 @@ export class PeerSession extends EventTarget {
     this.#remoteUfrag = iceUfrag(sdp);
     await this.pc.setRemoteDescription(prepareRemote({ type: 'offer', sdp }));
 
-    // Transceivers created by the offer come back in m-line order, as recvonly.
-    const transceivers = this.pc.getTransceivers();
-    MEDIA_SLOTS.forEach((slot, index) => {
-      const transceiver = transceivers[index];
-      if (!transceiver && slot.optional) return; // the peer's version does not have it
-      if (transceiver?.receiver.track.kind !== slot.kind) {
-        throw new Error(`the OFFER comes from an incompatible CryptChat version (media slot "${slot.name}" does not match). Both sides need the same version.`);
-      }
-      transceiver.direction = 'sendrecv';
-      this.slots[slot.name] = transceiver;
-    });
-    this.#finishSlots(); // the answer lists codecs in our order
+    if (this.mediaReady) this.#adoptSlots();
 
     await this.pc.setLocalDescription();
     await this.#waitForIceGathering();
@@ -297,9 +315,11 @@ export class PeerSession extends EventTarget {
           for (const candidate of splitCandidates(description.sdp).candidates) await this.#addRemoteCandidate(candidate).catch(() => {});
         }
         if (description.type === 'offer') {
+          if (!this.mediaReady) this.#adoptSlots();
           await pc.setLocalDescription();
           this.send('control', 'sdp', { description: pc.localDescription.toJSON() });
         }
+        this.#setMediaReady();
       } else {
         const candidate = message.candidate;
         if (candidate === null || typeof candidate !== 'object') return;
@@ -345,11 +365,11 @@ export class PeerSession extends EventTarget {
   }
 }
 
-/** Removes a=candidate lines from an SDP and returns them as RTCIceCandidateInit objects. */
 function iceUfrag(sdp) {
   return sdp.split('\r\n').find((line) => line.startsWith('a=ice-ufrag:'))?.slice('a=ice-ufrag:'.length) ?? null;
 }
 
+/** Removes a=candidate lines from an SDP and returns them as RTCIceCandidateInit objects. */
 function splitCandidates(sdp) {
   const kept = [];
   const candidates = [];

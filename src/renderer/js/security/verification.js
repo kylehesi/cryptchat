@@ -7,9 +7,9 @@
 // To make them match he would have to find a certificate whose hash hits the same 4 words +
 // 2 digits (~38 bits) while the users wait. That is not feasible in real time.
 //
-// Events: 'change' { code, status: 'pending' | 'verified' } | null (no link)
+// Events: 'change' { code, status: 'pending' | 'verified', contact? } | null (no link)
 
-import { log } from '../core/logger.js';
+import { log, secret } from '../core/logger.js';
 import { WORDS } from './words.js';
 
 const SAS_CONTEXT = 'cryptchat-sas-v1';
@@ -69,6 +69,13 @@ export class Verification extends EventTarget {
         session.pc.currentRemoteDescription?.sdp,
       );
       if (session !== this.#session) return;
+      // A contact's code can only be made with the key from the link you verified, and it carries
+      // the certificate's fingerprint: nobody can be in between, so there is nothing to read aloud.
+      if (this.connection.contact) {
+        this.#set({ code, status: 'verified', contact: this.connection.contact });
+        log.ok(`Link VERIFIED: ${secret(this.connection.contact.name)} is a saved contact.`);
+        return;
+      }
       this.#set({ code, status: 'pending' });
       log.info(`Verification code: ${code}. Read it aloud with your peer; it must match.`);
     } catch (error) {

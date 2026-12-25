@@ -31,6 +31,7 @@ encryption, and a code to read aloud that proves nobody is listening in.
   <tr><td width="31%"><b>Screen sharing that stays sharp</b></td><td>AV1 keeps small text readable even on a 1 Mbps link. Share a window or a whole screen with its sound, without your friend hearing their own voice back, and switch what you share without stopping.</td></tr>
   <tr><td width="31%"><b>Camera, up to 1080p</b></td><td>Off until you turn it on, in every call. When the connection gets slow the picture gets softer step by step instead of freezing, and climbs back by itself.</td></tr>
   <tr><td width="31%"><b>Proof nobody is listening</b></td><td>Both sides see a code (four words and a number) derived from the encryption keys. Read it aloud: if it matches, nobody is in the middle.</td></tr>
+  <tr><td width="31%"><b>Contacts without a server</b></td><td>Verify a friend once and save them. After that a call takes one short line each way instead of a long code, and there is nothing to read aloud.</td></tr>
   <tr><td width="31%"><b>Files of any size</b></td><td>Streamed straight to disk once you accept, never overwriting anything, and marked as downloaded from the internet.</td></tr>
   <tr><td width="31%"><b>Tells you what your network needs</b></td><td>NAT_CHECK says before you start whether you need a TURN relay. HOLD_OPEN keeps a direct link possible while your friend pastes the code. RELAY_ONLY hides your IP address.</td></tr>
   <tr><td width="31%"><b>Safe to stream</b></td><td>One switch hides IP addresses and codes on screen. COPY_LOG copies a bug report with personal details masked.</td></tr>
@@ -55,6 +56,9 @@ and run it. It installs for your user only and never asks for administrator righ
 4. **Both** read the **VERIFY_CODE** aloud (four words and a number). Same code? Then nobody is
    in between.
 
+Calling again? Press **ADD_CONTACT** after step 4, and next time call from **CONTACTS**: the codes
+are one line long and only your contact can read them.
+
 Most home networks connect directly. Press **NAT_CHECK** first to know whether yours does; if
 it says TURN, add a Cloudflare TURN key or your own server under **[ ⚙ ] → NETWORK**
 ([guide](docs/TURN.md)). Traffic stays end-to-end encrypted through the relay.
@@ -66,7 +70,7 @@ it says TURN, add a Cloudflare TURN key or your own server under **[ ⚙ ] → N
 - The **verification code** detects tampered payloads (a man in the middle).
 - Files are saved only after you accept them, into `Downloads\CryptChat`, marked as downloaded
   from the internet.
-- Settings, TURN secrets included, are encrypted on disk with Windows DPAPI.
+- Settings, TURN secrets and contact keys included, are encrypted on disk with Windows DPAPI.
 - CryptChat is **not** an anonymity tool.
 
 Details in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Found a vulnerability? See [SECURITY.md](SECURITY.md).

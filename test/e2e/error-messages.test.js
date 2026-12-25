@@ -29,7 +29,7 @@ e2e('error messages', async (t) => {
   // Both sides pressed GENERATE_PAYLOAD.
   await generate(b);
   await paste(b, offerA);
-  t.match(await lastError(b), /You both pressed GENERATE_PAYLOAD/, 'two OFFERs: told that only one side generates');
+  t.match(await lastError(b), /You both started/, 'two OFFERs: told that only one side generates');
   await stop(b);
 
   // B answers, A terminates, then pastes the (now useless) ANSWER.

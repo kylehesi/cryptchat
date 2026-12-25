@@ -1,6 +1,6 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.7.** Voice and video calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.8.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
@@ -37,6 +37,7 @@ What we promise, and what we do **not** promise. This goes into the README verba
 │ main.js            window creation, secure webPreferences, CSP       │
 │ capture.js         setDisplayMediaRequestHandler → screen/window list│
 │ secure-store.js    safeStorage-encrypted settings (TURN credentials) │
+│ contacts.js        safeStorage-encrypted contact keys, code sealing  │
 │ cloudflare-turn.js Cloudflare TURN key → short-lived ICE credentials │
 │ file-receive.js    incoming files streamed to Downloads\CryptChat    │
 │ window-state.js    window size/position, remembered per profile      │
@@ -85,6 +86,7 @@ cryptchat/
 │  │  ├─ capture.js             screen/window list and single-use pick for getDisplayMedia()
 │  │  ├─ cloudflare-turn.js     Cloudflare TURN key → short-lived ICE credentials
 │  │  ├─ file-receive.js        writes incoming files (.part, safe names, MOTW, friendlyFsError)
+│  │  ├─ contacts.js            saved contacts: encrypted keys, sealing and opening codes
 │  │  ├─ secure-store.js        network settings: validation + safeStorage (DPAPI) encryption
 │  │  └─ window-state.js        window size/position, remembered per profile
 │  ├─ preload/
@@ -105,6 +107,7 @@ cryptchat/
 │        ├─ net/
 │        │  ├─ peer-session.js  one RTCPeerConnection + slots and channels; perfect negotiation, HOLD_OPEN
 │        │  ├─ connection.js    copy-paste signaling state machine (offer → answer → connected)
+│        │  ├─ contact-code.js  one-line codes for contacts (CC2.)
 │        │  ├─ payload.js       SDP ⇄ copy-paste string (CC1.)
 │        │  ├─ sdp.js           small SDP edits (Opus stereo, withGeneration)
 │        │  ├─ protocol.js      DataChannel message envelope { v, type, ... }
@@ -130,6 +133,7 @@ cryptchat/
 │        ├─ transfer/
 │        │  └─ file-transfer.js file offer/accept, streaming, backpressure, acks
 │        ├─ security/
+│        │  ├─ contacts.js      adding contacts on a verified link
 │        │  ├─ verification.js  SAS verification code from DTLS fingerprints
 │        │  └─ words.js         frozen 256-word list
 │        └─ ui/                 (the only layer that touches the DOM)
@@ -142,6 +146,7 @@ cryptchat/
 │           ├─ screen-view.js        STAGE: shared screen here / in its own window / hidden
 │           ├─ theme.js              Settings → APPEARANCE, the current theme
 │           ├─ labels.js             terminal wording ⇄ plain wording
+│           ├─ contacts-panel.js     CONTACTS dialog, ADD_CONTACT
 │           ├─ chat-panel.js         ENCRYPTED_CHAT (everything via textContent)
 │           ├─ transfer-panel.js     file lines in the chat, progress, ACCEPT / DECLINE
 │           ├─ log-panel.js          KERNEL_LOG panel
@@ -183,7 +188,8 @@ rewrite. This costs almost nothing now.
 
 ### 5.2 Everything is created before the first offer
 
-So the first SDP already describes every slot, and adding media later never needs a new copy-paste:
+So the first SDP already describes every slot, and adding media later never needs a new copy-paste
+(calls to a saved contact create the media slots right after the first connection instead, see 6.1):
 
 | Item | How | Purpose |
 |---|---|---|
@@ -220,11 +226,10 @@ crash, and **no dummy black canvas track**. Stopping is `replaceTrack(null)`.
    `failed` → restart immediately. If the link is not back within 30 s, the session closes with
    "Link lost". **Limit:** the restart offer travels through the same tunnel. If the only path
    is gone for good, nothing can deliver it without a signaling server, so new payloads are
-   needed. The planned contacts feature (rendezvous over public Nostr relays) would remove
-   this limit.
+   needed.
 
 Signaling sits behind a small interface (`send(msg)`, `onMessage`), so a "room code" transport can
-be added later without touching `PeerSession`. Planned: contacts that meet over public Nostr relays.
+be added later without touching `PeerSession`.
 
 ### 5.4 Payload format
 
@@ -312,6 +317,39 @@ Each side takes both DTLS fingerprints from the SDP (`a=fingerprint`), sorts the
 - If payloads are altered so that a fingerprint no longer matches the real certificate, DTLS
   fails. The log says so explicitly ("SECURE HANDSHAKE (DTLS) FAILED … possible tampering")
   instead of the generic ICE error.
+
+### 6.1 Contacts: verify once, then one-line codes
+
+There is no server that could bring two people together, so every call still needs one code each way
+through a messenger: addresses change, and somebody has to deliver the new ones. For a saved contact
+the code shrinks from ~2.9k to about 132 characters, and there is nothing to read aloud.
+
+**Adding** (`security/contacts.js`) is offered on a link this side has verified, and needs a yes on both
+sides (`contact-ask` / `contact-yes` / `contact-saved`, or `contact-no`). Each side sends a random 32-byte
+nonce through the tunnel. The shared key is HKDF-SHA-256 over both nonces, bound to the two DTLS
+fingerprints of that link. `contact-ready` tells the peer that this version knows contacts.
+
+**The key** goes to the main process (`src/main/contacts.js`), which stores it encrypted (safeStorage,
+DPAPI) and never gives it back: the page can only ask to seal or open a code. Malware running as the
+same Windows user could still get it. Then delete the contact and add each other again.
+
+**The code** (`net/contact-code.js`):
+
+```
+CC2.<base64url( iv | AES-256-GCM( kind, [offer tag], fingerprint, ufrag + pwd, addresses ) | tag )>
+```
+
+- It carries only what changes per call. The rest of the SDP is constant, because this first
+  offer/answer opens just the DataChannels. The media slots are negotiated in-band right after
+  (`PeerSession`, `dataFirst`), and `connected` is reported once they are there.
+- Up to 8 UDP addresses, relay and public ones first. RELAY_ONLY works as before: only relay
+  addresses are gathered, so only those are sent.
+- **Why it counts as verified:** only the contact has the key, and the sealed code contains the
+  certificate's fingerprint. Whoever carries the code can neither read it nor swap the fingerprint.
+- Which contact a code is from is found by trying the saved keys: nothing in it identifies anyone.
+- The author's side (`a` / `b`) is authenticated too, so our own code cannot be handed back to us. An
+  answer carries a 4-byte tag of its offer, so a reply to an older call is recognized.
+- Both sides need v0.2.8 or newer. Without that, ADD_CONTACT does not appear.
 
 ## 7. Audio design
 
@@ -453,6 +491,7 @@ All messages are JSON with a version and a type:
 { "v": 1, "type": "state",   "mic": true, "deaf": false }
 { "v": 1, "type": "share",   "active": true, "audio": true }
 { "v": 1, "type": "camera",  "active": true }
+{ "v": 1, "type": "contact-ask", "nonce": "base64" }   // also -ready, -yes, -saved, -no (6.1)
 { "v": 1, "type": "sdp",   "description": { "type": "offer", "sdp": "..." } }
 { "v": 1, "type": "ice",   "candidate": { ... } }
 ```

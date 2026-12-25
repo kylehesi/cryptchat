@@ -23,6 +23,16 @@ contextBridge.exposeInMainWorld('cc', {
     /** Validated and encrypted by the main process. @returns {Promise<{ ok: boolean, config?: object, errors: string[] }>} */
     setNetwork: (config) => ipcRenderer.invoke('settings:set-network', config),
   },
+  contacts: {
+    // All return { ok, error?, ... }. The shared keys stay in the main process: add() is the only
+    // way in, and nothing returns one.
+    list: () => ipcRenderer.invoke('contacts:list'),
+    add: (contact) => ipcRenderer.invoke('contacts:add', contact),
+    rename: (id, name) => ipcRenderer.invoke('contacts:rename', id, name),
+    remove: (id) => ipcRenderer.invoke('contacts:remove', id),
+    seal: (id, bytes) => ipcRenderer.invoke('contacts:seal', id, bytes),
+    open: (bytes) => ipcRenderer.invoke('contacts:open', bytes),
+  },
   turn: {
     /** Short-lived Cloudflare TURN credentials. @returns {Promise<{ ok: boolean, iceServers?: RTCIceServer[], error?: string }>} */
     cloudflare: (keyId, apiToken) => ipcRenderer.invoke('turn:cloudflare', keyId, apiToken),

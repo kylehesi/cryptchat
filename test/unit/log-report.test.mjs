@@ -11,6 +11,7 @@ test('IPs, STUN/TURN hosts and payloads are masked', () => {
   assert.equal(redactMessage('turns:relay.my-home.example:5349?transport=tcp'), 'turns:[host]:5349?transport=tcp');
   assert.equal(redactMessage('stun:stun.l.google.com:19302'), 'stun:[host]:19302');
   assert.equal(redactMessage('pasted CC1.abcDEF_123-xyz by mistake'), 'pasted CC1.[payload] by mistake');
+  assert.equal(redactMessage('pasted CC2.abcDEF_123-xyz'), 'pasted CC2.[payload]');
   assert.equal(redactMessage('[10:01:02 PM] RTT 12 ms, v0.2.3'), '[10:01:02 PM] RTT 12 ms, v0.2.3', 'times and versions are not IPs');
 });
 

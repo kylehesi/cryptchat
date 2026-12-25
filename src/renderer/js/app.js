@@ -9,6 +9,7 @@ import { Voice } from './media/voice.js';
 import { VoiceActivity } from './media/voice-activity.js';
 import { Connection } from './net/connection.js';
 import { NetworkSettings } from './net/network-settings.js';
+import { Contacts } from './security/contacts.js';
 import { Verification } from './security/verification.js';
 import { FileTransfers } from './transfer/file-transfer.js';
 import { mountAudioSettings } from './ui/audio-settings.js';
@@ -16,6 +17,7 @@ import { mountAvPanel } from './ui/av-panel.js';
 import { mountCameraPanel } from './ui/camera-panel.js';
 import { mountChatPanel } from './ui/chat-panel.js';
 import { mountConnectionPanel } from './ui/connection-panel.js';
+import { mountContactsPanel } from './ui/contacts-panel.js';
 import { mountCopyLog } from './ui/copy-log-button.js';
 import { mountLinkStatus } from './ui/link-status.js';
 import { mountLogPanel } from './ui/log-panel.js';
@@ -75,6 +77,13 @@ const camera = new Camera({ connection });
 const verification = new Verification(connection);
 const transfers = new FileTransfers(connection);
 const chat = new Chat(connection);
+const contacts = new Contacts({ connection, verification, chat });
+
+mountDialog({
+  dialog: $('contacts-dialog'),
+  openButton: $('btn-contacts'),
+  closeButton: $('btn-contacts-close'),
+});
 
 mountConnectionPanel({
   connection,
@@ -94,10 +103,28 @@ mountVerifyPanel({
   els: {
     remoteSection: $('remote-section'),
     verifySection: $('verify-section'),
+    label: $('verify-label'),
     code: $('verify-code'),
     okButton: $('btn-verify-ok'),
     badButton: $('btn-verify-bad'),
     tag: $('verify-tag'),
+  },
+});
+
+mountContactsPanel({
+  contacts,
+  connection,
+  verification,
+  els: {
+    dialog: $('contacts-dialog'),
+    openButton: $('btn-contacts'),
+    listElement: $('contact-list'),
+    emptyText: $('contacts-empty'),
+    status: $('contacts-status'),
+    pairSection: $('contact-section'),
+    pairText: $('contact-text'),
+    addButton: $('btn-contact-add'),
+    declineButton: $('btn-contact-decline'),
   },
 });
 
@@ -245,7 +272,7 @@ mountNotifications({
 window.addEventListener('beforeunload', () => connection.terminate());
 
 // Development only (never in a packaged build): poke at the live objects from DevTools (F12).
-if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, transfers, speakers, sounds, attention, privacy, theme };
+if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, contacts, transfers, speakers, sounds, attention, privacy, theme };
 
 const { electron, chrome } = window.cc.versions;
 log.info(`--- SYSTEM BOOT --- CryptChat v${window.cc.version}`);
@@ -262,6 +289,8 @@ networkSettings
     log.info(`Network: ${config.stunUrls.length} STUN, ${turn}${config.relayOnly ? ', RELAY_ONLY' : ''}.`);
   })
   .catch((error) => log.err(`Could not load network settings: ${error.message}`));
+
+contacts.refresh().catch((error) => log.err(`Could not load contacts: ${error.message}`));
 
 // Lists devices without opening the mic (it only opens during a call). Should the system hide the
 // device names anyway, the first call's capture reveals them: refresh both lists then.

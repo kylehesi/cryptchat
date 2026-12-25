@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.7**](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
+| [**v0.2.8**](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
+| [v0.2.7](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
 | [v0.2.6](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
 | [v0.2.5](#v025--tidy-repository) | 2026-10-29 | Internal working notes out of the repository |
 | [v0.2.4](#v024--release-polish) | 2026-10-29 | New README, MIT license, COPY_LOG, clearer errors, no mic at startup |
@@ -16,6 +17,34 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.8 — Contacts
+
+*2026-12-25*
+
+**Highlights**
+- **Contacts without a server.** Verify a friend once and save them. Later calls start already
+  verified, with nothing to read aloud.
+- The code for a contact is one line of about 130 characters instead of about 2900. It is still one
+  code each way per call, sent through any messenger.
+
+**Added**
+- ADD_CONTACT, on a verified link. Both sides have to agree.
+- CONTACTS, next to GENERATE_PAYLOAD: call, rename or delete a contact.
+- Codes for contacts are sealed with a key that only the two of you have. The keys are encrypted on
+  disk with Windows DPAPI, and once saved the page cannot read them back.
+- Clear messages for a code from somebody who is not in your contacts, for your own code and for a
+  reply to an older call.
+
+**Changed**
+- A call to a contact connects first and sets up voice and video inside the encrypted link.
+- COPY_LOG masks contact codes too.
+- Control messages can be up to 64k characters (16k before), so PCs with many network adapters fit.
+
+**Compatibility**
+- Calls with v0.2.7 and older still work. Contacts need v0.2.8 on both sides.
 
 ---
 

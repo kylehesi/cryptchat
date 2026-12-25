@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { enableOpusHifi, withGeneration } from '../../src/renderer/js/net/sdp.js';
+import { enableOpusHifi, screenAudioLine, withGeneration } from '../../src/renderer/js/net/sdp.js';
 
 const SDP = [
   'v=0',
@@ -39,4 +39,11 @@ test('withGeneration: generation replaced, ufrag dropped, the rest kept', () => 
   const bare = 'candidate:1 1 tcp 1518280447 192.168.1.20 9 typ host tcptype active';
   assert.equal(withGeneration(bare, 1), 'candidate:1 1 tcp 1518280447 192.168.1.20 9 typ host tcptype active generation 1');
   assert.equal(withGeneration(withGeneration(srflx, 2), 5), withGeneration(srflx, 5), 'idempotent apart from the number');
+});
+
+test('the system-audio slot is found with the DataChannels last (payload) or first (contact call)', () => {
+  const sdp = (...kinds) => ['v=0', ...kinds.map((kind) => `m=${kind} 9 X 0`), ''].join('\r\n');
+  assert.equal(screenAudioLine(sdp('audio', 'video', 'audio', 'video', 'application')), 2);
+  assert.equal(screenAudioLine(sdp('application', 'audio', 'video', 'audio', 'video')), 3);
+  assert.equal(screenAudioLine(sdp('application')), -1);
 });

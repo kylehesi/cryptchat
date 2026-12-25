@@ -56,6 +56,8 @@
           </div>
           <div class="payload-actions">
             <button class="btn" id="btn-generate" type="button" data-label>GENERATE_PAYLOAD</button>
+            <button class="btn" id="btn-contacts" type="button"
+                    title="Call a saved contact" data-label>CONTACTS</button>
             <button class="btn btn-nat" id="btn-nat-check" type="button"
                     title="Check whether your network needs a TURN relay, before exchanging payloads"
                     aria-label="Check whether your network needs TURN" data-label>NAT_CHECK</button>
@@ -74,11 +76,20 @@
 
           <!-- Replaces the remote section once the link is up -->
           <div class="stack" id="verify-section" hidden>
-            <span class="field-label gap-top" data-label>3. VERIFY_CODE (read aloud, must match):</span>
+            <span class="field-label gap-top" id="verify-label" data-label>3. VERIFY_CODE (read aloud, must match):</span>
             <output class="verify-code" id="verify-code" aria-live="polite">...</output>
             <div class="settings-row">
               <button class="btn btn-accent" id="btn-verify-ok" type="button" data-label>MATCH</button>
               <button class="btn btn-danger" id="btn-verify-bad" type="button" data-label>MISMATCH</button>
+            </div>
+          </div>
+
+          <!-- On a verified link with someone who is not a contact yet -->
+          <div class="stack" id="contact-section" hidden>
+            <span class="contact-text" id="contact-text" role="status"></span>
+            <div class="settings-row">
+              <button class="btn btn-accent" id="btn-contact-add" type="button" data-label>ADD_CONTACT</button>
+              <button class="btn" id="btn-contact-decline" type="button" data-label hidden>DECLINE</button>
             </div>
           </div>
         </div>
@@ -330,6 +341,22 @@
     </footer>
   </dialog>
 
+  <!-- Saved contacts -->
+  <dialog id="contacts-dialog" class="modal" aria-labelledby="h-contacts">
+    <header class="panel-header">
+      <h2 class="panel-title" id="h-contacts"><span class="deco">[ SYS ] ~ </span><span data-label>CONTACTS</span></h2>
+    </header>
+    <div class="panel-body stack">
+      <p class="contacts-hint"><kbd data-label>CALL</kbd> copies a one-line code. Send it to your contact, then paste the line they send back.</p>
+      <ul class="contact-list" id="contact-list"></ul>
+      <p class="contacts-empty" id="contacts-empty">No contacts yet. Link up with someone once, press <kbd data-label>MATCH</kbd>, then <kbd data-label>ADD_CONTACT</kbd>.</p>
+      <p class="settings-status" id="contacts-status" role="status"></p>
+    </div>
+    <footer class="modal-footer">
+      <button class="btn" id="btn-contacts-close" type="button" data-label>CLOSE</button>
+    </footer>
+  </dialog>
+
   <!-- How to use -->
   <dialog id="help-dialog" class="modal modal-help" aria-labelledby="h-help">
     <header class="panel-header">
@@ -354,6 +381,8 @@
         <h3 data-label>02 // VERIFY</h3>
         <p>Read the <kbd data-label>VERIFY_CODE</kbd> aloud to each other. Same code: press <kbd data-label>MATCH</kbd>.
            Different code: press <kbd data-label>MISMATCH</kbd>. Someone altered the payloads; reconnect over a channel you trust.</p>
+        <p>Verified someone you will call again? <kbd data-label>ADD_CONTACT</kbd> saves them on both sides. From then on, call them from
+           <kbd data-label>CONTACTS</kbd>: the codes are one line long, and there is nothing to read aloud.</p>
       </section>
       <section>
         <h3 data-label>03 // TALK &amp; CHAT</h3>

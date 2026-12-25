@@ -21,7 +21,7 @@ Especially interesting:
 - anything that breaks the encryption or the verification code (SAS),
 - ways for a peer to run code, read files or write outside `Downloads\CryptChat`,
 - leaks of the IP address in RELAY_ONLY mode,
-- leaks of stored secrets (TURN credentials, Cloudflare API token).
+- leaks of stored secrets (TURN credentials, Cloudflare API token, contact keys).
 
 What CryptChat does and does not protect against is described in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) ("Honest security model").
