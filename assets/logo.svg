@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="12 6 232 232">
+  <!-- Source of the app icon and the README banner. After a change: npm run icons -->
+  <defs>
+    <g id="headset" stroke-linejoin="miter">
+      <path fill="none" stroke-width="16" d="M32 112V76L84 24h88l52 52v36"/>
+      <path fill="none" stroke-width="11" d="M226 160v28l-26 26h-26"/>
+      <path stroke="none" d="M16 104h26l8 10v42l-8 10H16zM240 104h-26l-8 10v42l8 10h26zM154 202h28v24h-28l-8-12z"/>
+    </g>
+    <!-- What is cut out of the skull: nose, teeth, and a clear gap around the headset. -->
+    <mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="256" height="256">
+      <path fill="#fff" d="M0 0h256v256H0z"/>
+      <path d="M128 152l14 26h-28z"/>
+      <path fill="none" stroke="#000" stroke-width="8" d="M107 198v34M129 198v34"/>
+      <path fill="none" stroke="#000" stroke-width="34" d="M32 112V76L84 24h88l52 52v36"/>
+      <path fill="none" stroke="#000" stroke-width="29" d="M226 160v28l-26 26h-26"/>
+      <path stroke="#000" stroke-width="18" stroke-linejoin="round" d="M16 104h26l8 10v42l-8 10H16zM240 104h-26l-8 10v42l8 10h26zM154 202h28v24h-28l-8-12z"/>
+    </mask>
+  </defs>
+  <path fill="#a226ff" mask="url(#cut)" d="M90 46h76l44 40v54l-28 30v30l-24 28H98l-24-28v-30l-28-30V86z"/>
+  <g fill="#39ff14" stroke="#39ff14">
+    <path stroke="none" d="M62 98l56 26-8 24-38-8zM194 98l-56 26 8 24 38-8z"/>
+    <use href="#headset"/>
+  </g>
+</svg>

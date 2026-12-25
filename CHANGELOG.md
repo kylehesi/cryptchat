@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.8**](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
+| [**v0.2.9**](#v029--new-logo) | 2026-12-25 | New logo: a skull with a gaming headset |
+| [v0.2.8](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
 | [v0.2.7](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
 | [v0.2.6](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
 | [v0.2.5](#v025--tidy-repository) | 2026-10-29 | Internal working notes out of the repository |
@@ -17,6 +18,19 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.9 — New logo
+
+*2026-12-25*
+
+**Changed**
+- New logo and app icon: a purple skull with a green gaming headset, on a transparent background.
+- The icon is drawn from a vector at every size from 16 to 256 px, with new sizes for 125% and 150%
+  display scaling.
+- New README banner in the same style.
+- `npm run icons` builds the icons and the banner from `assets/logo.svg`.
 
 ---
 

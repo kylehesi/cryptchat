@@ -1,6 +1,6 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.8.** Voice and video calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.9.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
@@ -74,7 +74,7 @@ cryptchat/
 ├─ LICENSE                      MIT
 ├─ README.md
 ├─ CHANGELOG.md                 release notes
-├─ assets/                      README images + logo source
+├─ assets/                      README images + logo.svg, the source of the icons
 ├─ build/                       installer icons (icon.ico, icon.png)
 ├─ docs/
 │  ├─ ARCHITECTURE.md           (this file)
@@ -166,7 +166,7 @@ cryptchat/
 │  └─ fixtures/
 │     └─ pattern-window.js      harmless pattern window for screen-share tests
 └─ tools/
-   └─ icon/                     build-icons.js (logo → icons), make-ico.js (PNG → .ico)
+   └─ icon/                     build-icons.js (logo.svg → icons + banner), banner.html, make-ico.js (PNG → .ico)
 ```
 
 **Rule:** `net/`, `media/`, `chat/`, `transfer/` and `security/` never touch the DOM. `ui/` never

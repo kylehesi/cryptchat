@@ -1,7 +1,7 @@
 {
   "name": "cryptchat",
   "productName": "CryptChat",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Peer-to-peer voice, screen sharing, file transfer and chat for Windows. No accounts, no backend.",
   "author": "kylehesi",
   "homepage": "https://github.com/kylehesi/cryptchat",
@@ -18,7 +18,7 @@
   "scripts": {
     "start": "electron .",
     "start:b": "electron . --profile=b",
-    "icons": "electron tools/icon/build-icons.js assets/logo.png",
+    "icons": "electron tools/icon/build-icons.js",
     "dist": "electron-builder --win --publish never",
     "test": "node test/run.js",
     "test:unit": "node test/run.js --unit",
