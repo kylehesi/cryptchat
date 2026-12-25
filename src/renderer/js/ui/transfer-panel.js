@@ -1,5 +1,6 @@
 import { formatBytes } from '../transfer/file-transfer.js';
-import { CHAT_MAX_LINES } from './chat-panel.js';
+import { aliasPrefix, CHAT_MAX_LINES } from './chat-panel.js';
+import { setLabel } from './labels.js';
 import { appendToLog } from './scroll-log.js';
 
 const BAR_CELLS = 16;
@@ -53,7 +54,7 @@ export function mountTransferPanel({ transfers, chat, connection, els }) {
     let line = lines.get(transfer.id);
     if (!line) {
       line = document.createElement('div');
-      line.className = 'chat-line transfer';
+      line.className = transfer.direction === 'out' ? 'chat-line transfer is-local' : 'chat-line transfer';
       line.dataset.transferId = transfer.id; // lets notifications highlight this exact line
       lines.set(transfer.id, line);
       render(line, transfer);
@@ -80,9 +81,8 @@ export function mountTransferPanel({ transfers, chat, connection, els }) {
 
     const head = document.createElement('div');
     head.append(
-      span(outgoing ? 'chat-alias is-local' : 'chat-alias is-remote', `[ ${alias} ]`),
-      ' > ',
-      span('transfer-meta', outgoing ? 'FILE ⇪ ' : 'FILE ⇩ '),
+      ...aliasPrefix(alias, outgoing),
+      span('transfer-meta deco', outgoing ? 'FILE ⇪ ' : 'FILE ⇩ '),
       span('transfer-name', transfer.name),
       ' ',
       span('transfer-size', `(${formatBytes(transfer.size)})`),
@@ -90,7 +90,7 @@ export function mountTransferPanel({ transfers, chat, connection, els }) {
 
     const parts = [head, stateLine(transfer)];
     if (!outgoing && transfer.status === 'offered' && isRisky(transfer.name)) {
-      parts.push(div('transfer-warn', '⚠ PROGRAM/SCRIPT: open only if you trust the sender.'));
+      parts.push(div('transfer-warn', '⚠ PROGRAM/SCRIPT: open only if you trust the sender.', '⚠ This is a program or script. Open it only if you trust the sender.'));
     }
     const actions = actionButtons(transfer);
     if (actions.length) {
@@ -105,11 +105,11 @@ export function mountTransferPanel({ transfers, chat, connection, els }) {
     const outgoing = transfer.direction === 'out';
     switch (transfer.status) {
       case 'waiting':
-        return div('transfer-state', 'WAITING FOR PEER TO ACCEPT...');
+        return div('transfer-state', 'WAITING FOR PEER TO ACCEPT...', 'Waiting for your friend to accept...');
       case 'offered':
-        return div('transfer-state', 'INCOMING FILE. Saved to Downloads\\CryptChat if accepted.');
+        return div('transfer-state', 'INCOMING FILE. Saved to Downloads\\CryptChat if accepted.', 'Saved to Downloads\\CryptChat if you accept.');
       case 'opening':
-        return div('transfer-state', 'PREPARING...');
+        return div('transfer-state', 'PREPARING...', 'Preparing...');
       case 'active':
       case 'finishing': {
         const ratio = transfer.size ? transfer.bytes / transfer.size : 1;
@@ -118,21 +118,23 @@ export function mountTransferPanel({ transfers, chat, connection, els }) {
         const speed = transfer.bytes / seconds;
         const eta = speed > 0 ? Math.ceil((transfer.size - transfer.bytes) / speed) : null;
         const row = div('transfer-state');
+        const bar = span('transfer-bar', `[${'#'.repeat(filled)}${'.'.repeat(BAR_CELLS - filled)}]`);
+        bar.style.setProperty('--progress', `${ratio * 100}%`);
         row.append(
-          span('transfer-bar', `[${'#'.repeat(filled)}${'.'.repeat(BAR_CELLS - filled)}]`),
+          bar,
           ` ${Math.floor(ratio * 100)}% · ${formatBytes(speed)}/s`,
-          transfer.status === 'finishing' ? ' · FINALIZING' : eta != null ? ` · ${formatEta(eta)}` : '',
+          transfer.status === 'finishing' ? span('', ' · FINALIZING', ' · finishing') : eta != null ? ` · ${formatEta(eta)}` : '',
         );
         return row;
       }
       case 'done':
-        return div('transfer-state is-done', outgoing ? '✓ DELIVERED' : `✓ SAVED as ${transfer.savedAs}`);
+        return div('transfer-state is-done', ...(outgoing ? ['✓ DELIVERED', '✓ Delivered'] : [`✓ SAVED as ${transfer.savedAs}`, `✓ Saved as ${transfer.savedAs}`]));
       case 'declined':
-        return div('transfer-state is-bad', outgoing ? '✗ DECLINED by peer' : '✗ DECLINED');
+        return div('transfer-state is-bad', ...(outgoing ? ['✗ DECLINED by peer', '✗ Your friend declined'] : ['✗ DECLINED', '✗ Declined']));
       case 'canceled':
-        return div('transfer-state is-bad', `✗ CANCELED${transfer.reason ? ` ${transfer.reason}` : ''}`);
+        return div('transfer-state is-bad', ...bothWays((word) => `✗ ${word}${transfer.reason ? ` ${transfer.reason}` : ''}`, 'CANCELED', 'Canceled'));
       default:
-        return div('transfer-state is-bad', `✗ FAILED${transfer.reason ? `: ${transfer.reason}` : ''}`);
+        return div('transfer-state is-bad', ...bothWays((word) => `✗ ${word}${transfer.reason ? `: ${transfer.reason}` : ''}`, 'FAILED', 'Failed'));
     }
   }
 
@@ -163,17 +165,25 @@ function formatEta(seconds) {
   return `${Math.floor(minutes / 60)}h ${minutes % 60}m left`;
 }
 
-function span(className, text) {
-  const element = document.createElement('span');
-  element.className = className;
-  element.textContent = text;
-  return element;
+/** [terminal text, plain text] from one template. */
+function bothWays(template, terminalWord, plainWord) {
+  return [template(terminalWord), template(plainWord)];
 }
 
-function div(className, text = '') {
-  const element = document.createElement('div');
+function span(className, text, plainText) {
+  return textElement('span', className, text, plainText);
+}
+
+function div(className, text = '', plainText) {
+  return textElement('div', className, text, plainText);
+}
+
+/** Without `plainText` the text is the same in every theme (file names, sizes). */
+function textElement(tag, className, text, plainText) {
+  const element = document.createElement(tag);
   element.className = className;
-  element.textContent = text;
+  if (plainText === undefined) element.textContent = text;
+  else setLabel(element, text, plainText);
   return element;
 }
 
@@ -181,7 +191,7 @@ function button(label, onClick, extraClass = '') {
   const element = document.createElement('button');
   element.type = 'button';
   element.className = `btn btn-tiny ${extraClass}`.trim();
-  element.textContent = label;
+  setLabel(element, label);
   element.addEventListener('click', onClick);
   return element;
 }

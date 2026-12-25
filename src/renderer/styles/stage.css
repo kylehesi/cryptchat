@@ -1,0 +1,775 @@
+/* STAGE theme: calm dark grey, one soft accent, system font. Conversation first; the shared screen
+   takes the large area only while there is one (<html data-screen="here">, ui/screen-view.js).
+   Everything is scoped to data-theme="stage": the terminal look does not depend on this file. */
+
+:root[data-theme='stage'] {
+  color-scheme: dark;
+
+  --bg-app: #121313;
+  --bg-panel: #1d1f1f;
+  --bg-input: #161818;
+  --bg-btn: #2c2f2f;
+  --bg-btn-active: #3a3e3e;
+  --bg-overlay: rgba(12, 12, 12, 0.82); /* on top of the shared picture */
+
+  --border: #292c2c;
+  --border-strong: #464b4b;
+
+  --accent: #7fd3c4;
+  --accent-soft: #1d3833;
+  --on-accent: #0b2722;
+  --text: #e8eaea;
+  --text-dim: #a7adad;
+  --text-faint: #858c8c;
+  --danger: #ff8f7d;
+  --danger-soft: #44251f;
+  --warn: #e7c374;
+  --warn-soft: #3a311d;
+
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  --font-size: 13px;
+  --radius: 8px;
+
+  body {
+    font: var(--font-size) / 1.45 var(--font-ui);
+  }
+
+  /* "[ SYS ] ~", "[ ]" and " > " are terminal decoration */
+  .deco {
+    display: none;
+  }
+
+  /* ---- layout: conversation ---- */
+
+  .app {
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 312px;
+    grid-template-areas: 'av conn' 'av log' 'chat log';
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .col {
+    display: contents;
+  }
+
+  .panel-connection { grid-area: conn; }
+  .panel-chat { grid-area: chat; }
+  .panel-av { grid-area: av; }
+  .panel-log { grid-area: log; }
+
+  .screen {
+    display: none;
+  }
+
+  /* ---- layout: shared screen in the window ---- */
+
+  &[data-screen='here'] {
+    .app {
+      grid-template-rows: auto minmax(0, 1fr) 118px;
+      grid-template-areas: 'av conn' 'av chat' 'log chat';
+    }
+
+    .screen {
+      display: block;
+    }
+  }
+
+  /* ---- panels ---- */
+
+  .panel {
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    flex: none;
+    min-height: 42px;
+    padding: 7px 10px 7px 16px;
+    border-bottom: 0;
+  }
+
+  .panel-title {
+    color: var(--text);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .panel-body {
+    padding: 4px 16px 14px;
+  }
+
+  .field-label,
+  .btn,
+  .link-status,
+  .verify-tag {
+    letter-spacing: 0;
+  }
+
+  .field-label {
+    font-size: 12px;
+  }
+
+  /* ---- buttons ---- */
+
+  .btn {
+    height: 34px;
+    border-color: transparent;
+    border-radius: var(--radius);
+    font-weight: 500;
+  }
+
+  .btn:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--bg-btn-active);
+    color: var(--text);
+  }
+
+  .btn:disabled {
+    background: var(--bg-btn);
+    color: var(--text-faint);
+  }
+
+  .btn:focus-visible,
+  .check input:focus-visible,
+  .volume:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .btn-header {
+    height: 28px;
+    padding: 0 9px;
+    background: transparent;
+    color: var(--text-dim);
+  }
+
+  .settings-row .btn-header {
+    background: var(--bg-btn);
+    color: var(--text);
+  }
+
+  .btn-tiny {
+    height: 24px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+
+  /* The one thing to do next: create a code (idle), later share. */
+  #btn-generate:not(:disabled, .btn-danger),
+  .btn-accent:not(:disabled),
+  .btn-accent:hover:not(:disabled),
+  .controls .share-cell .btn:not(:disabled, .btn-danger) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  .btn-danger:not(:disabled),
+  .btn-danger:hover:not(:disabled),
+  .btn.is-off,
+  .btn.is-off:hover:not(:disabled) {
+    border-color: transparent;
+    background: var(--danger-soft);
+    color: var(--danger);
+  }
+
+  .btn-nat.is-ok { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
+  .btn-nat.is-warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
+  .btn-nat.is-err { border-color: transparent; background: var(--danger-soft); color: var(--danger); }
+
+  /* ---- fields ---- */
+
+  .input,
+  .payload,
+  .select {
+    border-radius: var(--radius);
+    color: var(--text);
+  }
+
+  .input,
+  .select,
+  .chat-form .btn {
+    height: 34px;
+  }
+
+  .input {
+    padding: 0 11px;
+  }
+
+  .payload {
+    padding: 8px 10px;
+    color: var(--text-dim);
+    font: 11px / 1.45 Consolas, monospace;
+  }
+
+  .select {
+    padding-left: 11px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23a7adad' stroke-width='1.6'/%3E%3C/svg%3E");
+  }
+
+  &:has(.hide-sensitive) .payload-box.has-value::after {
+    letter-spacing: 0;
+    content: attr(data-mask-plain);
+  }
+
+  .check input {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+
+  .check input[type='checkbox']:checked {
+    background: var(--accent);
+  }
+
+  .check input[type='checkbox']:checked::after {
+    width: 8px;
+    height: 4px;
+    margin-top: -3px;
+    background: none;
+    border: solid var(--on-accent);
+    border-width: 0 0 2px 2px;
+    transform: rotate(-45deg);
+  }
+
+  .check input[type='radio'] {
+    border-radius: 50%;
+  }
+
+  .volume::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+  }
+
+  .volume::-webkit-slider-thumb {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+  }
+
+  /* ---- connection ---- */
+
+  .panel-connection .payload {
+    height: 42px;
+  }
+
+  .verify-code {
+    min-height: 44px;
+    border-color: transparent;
+    border-radius: var(--radius);
+    background: var(--warn-soft);
+    font-weight: 600;
+    letter-spacing: 0;
+  }
+
+  .verify-code.is-verified {
+    background: var(--accent-soft);
+  }
+
+  .verify-tag {
+    padding-right: 6px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  /* The codes have done their job once the link is verified: keep the result and "Hang up". */
+  #verify-section:not([hidden]):has(.is-verified) {
+    .field-label,
+    .settings-row {
+      display: none;
+    }
+
+    .verify-code {
+      min-height: 36px;
+    }
+  }
+
+  .panel-connection:has(#verify-section:not([hidden]) .is-verified) {
+    label[for='local-payload'],
+    .payload-box,
+    .btn-nat {
+      display: none;
+    }
+
+    .payload-actions {
+      order: 1;
+    }
+  }
+
+  /* ---- call ---- */
+
+  .panel-av {
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+
+    > .panel-header {
+      display: none;
+    }
+  }
+
+  .av-body {
+    gap: 10px;
+    padding: 0;
+  }
+
+  .peers {
+    flex: 1 1 auto;
+    gap: 10px;
+  }
+
+  .peer-card {
+    position: relative;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+    height: auto;
+    min-height: 168px;
+    padding: 12px;
+    background: var(--bg-panel);
+    border-color: transparent;
+    border-radius: var(--radius);
+  }
+
+  .avatar,
+  .peer-remote .avatar {
+    flex: none;
+    width: 72px;
+    height: 72px;
+    background: var(--bg-btn-active);
+    border: 0;
+    border-radius: 50%;
+    color: var(--text);
+    font-size: 28px;
+    font-weight: 600;
+  }
+
+  .peer-remote.is-online .avatar {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  .peer-remote.is-unstable .avatar {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+
+  .peer-card.is-speaking .avatar {
+    box-shadow: 0 0 0 3px var(--bg-panel), 0 0 0 5px var(--accent);
+  }
+
+  .peer-name {
+    flex: none;
+    max-width: 90%;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .peer-status {
+    position: absolute;
+    bottom: 12px;
+    left: 14px;
+  }
+
+  .peer-card .volume {
+    position: absolute;
+    right: 14px;
+    bottom: 11px;
+    width: 110px;
+  }
+
+  #btn-fullscreen {
+    display: none;
+  }
+
+  .controls {
+    flex-direction: row;
+    align-items: center;
+    padding: 8px;
+    background: var(--bg-panel);
+    border: 0;
+    border-radius: var(--radius);
+  }
+
+  .device-row {
+    order: 1;
+    flex: 1 1 0;
+    gap: 8px;
+  }
+
+  /* The selects speak for themselves here; the labels stay for screen readers. */
+  .device-field .field-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .btn-row {
+    flex: none;
+    grid-template-columns: 96px 96px 128px;
+    gap: 8px;
+  }
+
+  .share-cell .btn {
+    padding: 0 4px;
+  }
+
+  /* One line whenever a share is running but its picture is not in the window */
+  .share-strip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 46px;
+    padding: 6px 8px 6px 14px;
+    background: var(--accent-soft);
+    border-radius: var(--radius);
+
+    .btn {
+      flex: none;
+      height: 32px;
+    }
+  }
+
+  .share-strip-text {
+    flex: 1 1 auto;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .share-strip-stats {
+    flex: none;
+    padding-right: 6px;
+    color: var(--text-dim);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---- shared screen ---- */
+
+  .screen {
+    order: -1;
+    background: #000000;
+    border-color: transparent;
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .screen:fullscreen {
+    border-radius: 0;
+  }
+
+  .screen-badge,
+  .screen-stats,
+  .screen-volume {
+    padding: 4px 9px;
+    background: var(--bg-overlay);
+    border: 0;
+    border-radius: 6px;
+    color: #dcdcdc;
+    font-size: 11.5px;
+  }
+
+  .screen-badge {
+    color: var(--danger);
+  }
+
+  .screen-volume {
+    --accent: #e4e4e4;
+
+    .field-label,
+    output {
+      color: #dcdcdc;
+      font-size: 11.5px;
+    }
+  }
+
+  .screen-actions {
+    position: absolute;
+    right: 12px;
+    bottom: 12px;
+    display: flex;
+    gap: 8px;
+
+    .btn,
+    .btn:hover:not(:disabled) {
+      position: static;
+      display: inline-flex;
+      height: 32px;
+      background: var(--bg-overlay);
+      color: #ececec;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #333333;
+    }
+  }
+
+  &[data-screen='here'] {
+    /* The badge in the picture already says what we share. */
+    .share-strip {
+      display: none;
+    }
+
+    .peers {
+      flex: none;
+    }
+
+    .peer-card {
+      flex-direction: row;
+      justify-content: flex-start;
+      height: 52px;
+      min-height: 0;
+      padding: 0 10px;
+    }
+
+    .avatar {
+      width: 34px;
+      height: 34px;
+      font-size: 14px;
+    }
+
+    .peer-card.is-speaking .avatar {
+      box-shadow: 0 0 0 2px var(--accent);
+    }
+
+    .peer-name {
+      flex: 1 1 auto;
+      min-width: 56px;
+      font-size: 14px;
+    }
+
+    .peer-status,
+    .peer-card .volume {
+      position: static;
+    }
+
+    .peer-card .volume {
+      flex: 0 1 80px;
+      width: 80px;
+      min-width: 36px;
+    }
+
+    #btn-fullscreen {
+      display: inline-flex;
+    }
+  }
+
+  /* ---- chat: messages as bubbles ---- */
+
+  .panel-chat {
+    position: relative;
+  }
+
+  /* Next to the title: a whole row for the name would cost the chat a line. */
+  #chat-alias {
+    position: absolute;
+    top: 7px;
+    left: 62px;
+    width: 140px;
+    height: 28px;
+    font-weight: 600;
+  }
+
+  .chat-log {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 6px 2px;
+    background: none;
+    border-color: transparent;
+    border-radius: var(--radius);
+  }
+
+  .chat-line {
+    flex: none;
+    width: fit-content;
+    max-width: min(86%, 520px);
+    padding: 7px 12px;
+    background: var(--bg-btn);
+    border-radius: 12px 12px 12px 3px;
+  }
+
+  .chat-line.is-local {
+    align-self: flex-end;
+    background: var(--accent-soft);
+    border-radius: 12px 12px 3px 12px;
+  }
+
+  .chat-line.is-local .chat-alias {
+    display: none;
+  }
+
+  .chat-alias.is-remote {
+    display: block;
+    color: var(--accent);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .chat-text {
+    color: var(--text);
+  }
+
+  .chat-line.chat-system {
+    align-self: center;
+    background: none;
+    font-size: 12px;
+  }
+
+  .chat-line .btn-tiny:not(.btn-accent) {
+    background: var(--bg-btn-active);
+  }
+
+  .transfer {
+    width: min(86%, 360px);
+  }
+
+  .transfer-name {
+    font-weight: 600;
+  }
+
+  .transfer-actions {
+    margin-top: 6px;
+  }
+
+  /* "[####....]" becomes a bar; --progress comes from ui/transfer-panel.js */
+  .transfer-bar {
+    display: block;
+    height: 5px;
+    margin: 6px 0 5px;
+    background: linear-gradient(to right, var(--accent) var(--progress, 0%), var(--border-strong) var(--progress, 0%));
+    border-radius: 3px;
+    font-size: 0;
+  }
+
+  /* ---- activity log ---- */
+
+  .panel-log .panel-header {
+    flex-wrap: wrap;
+    padding-block: 6px;
+    row-gap: 0;
+  }
+
+  /* Two rows in the narrow column: title and button, then the link status at full width. */
+  .panel-log .header-actions {
+    display: contents;
+  }
+
+  .link-status {
+    order: 1;
+    flex: 1 1 100%;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 12px;
+    text-overflow: ellipsis;
+  }
+
+  #btn-copy-log {
+    flex: none;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+
+  .log-line {
+    padding: 1px 0;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  &[data-screen='here'] .panel-log {
+    .panel-header {
+      flex-wrap: nowrap;
+      min-height: 36px;
+      padding-block: 3px;
+    }
+
+    .link-status {
+      order: 0;
+      flex: 1 1 auto;
+      text-align: right;
+    }
+  }
+
+  /* ---- not looked at yet ---- */
+
+  .panel.is-unseen-accent,
+  .peer-card.is-unseen-accent {
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .panel.is-unseen-warn,
+  .peer-card.is-unseen-warn {
+    box-shadow: 0 0 0 1px var(--warn);
+  }
+
+  .panel.is-unseen-danger,
+  .peer-card.is-unseen-danger {
+    box-shadow: 0 0 0 1px var(--danger);
+  }
+
+  .chat-line.is-unseen {
+    background: var(--bg-btn);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .link-status.is-unseen {
+    text-shadow: none;
+  }
+
+  /* ---- dialogs ---- */
+
+  .modal {
+    border-color: var(--border-strong);
+    border-radius: 12px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
+  }
+
+  .modal::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  .settings-group {
+    border-radius: var(--radius);
+  }
+
+  .source-item {
+    border-radius: var(--radius);
+  }
+
+  .source-item img,
+  .source-thumb-empty {
+    border-radius: 4px;
+  }
+
+  .help-body h3 {
+    color: var(--text);
+    font-size: 14px;
+    letter-spacing: 0;
+  }
+
+  .help-body kbd {
+    background: var(--bg-btn);
+    border-color: transparent;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background-color: var(--border-strong);
+    background-clip: padding-box;
+    border: 3px solid transparent;
+    border-radius: 5px;
+  }
+}

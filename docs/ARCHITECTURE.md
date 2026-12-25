@@ -1,6 +1,8 @@
 # CryptChat — Architecture
 
-> Status: **draft for review**. Nothing here is implemented yet.
+> Status: **working, v0.2.5.** Voice calls, screen sharing with system audio, file transfer,
+> chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
+> covered by tests. The first public release is being prepared.
 
 ## 1. Goals
 
@@ -14,7 +16,7 @@
 
 ### Non-goals (v1)
 
-- Camera, group calls, file transfer, other OSes, localisation. (See roadmap "Later".)
+- Camera, group calls, other OSes, localisation. (Planned for later; see the Issues.)
 
 ## 2. Honest security model
 
@@ -32,15 +34,17 @@ What we promise, and what we do **not** promise. This goes into the README verba
 
 ```
 ┌──────────────────────── main process (Node) ────────────────────────┐
-│ main.js          window creation, secure webPreferences, CSP         │
-│ capture.js       setDisplayMediaRequestHandler → screen/window list  │
-│ secure-store.js  safeStorage-encrypted settings (TURN credentials)   │
-│ pip.js           (only if native PiP is not good enough)             │
+│ main.js            window creation, secure webPreferences, CSP       │
+│ capture.js         setDisplayMediaRequestHandler → screen/window list│
+│ secure-store.js    safeStorage-encrypted settings (TURN credentials) │
+│ cloudflare-turn.js Cloudflare TURN key → short-lived ICE credentials │
+│ file-receive.js    incoming files streamed to Downloads\CryptChat    │
+│ window-state.js    window size/position, remembered per profile      │
 └──────────────▲───────────────────────────────────────────────────────┘
                │ IPC (ipcMain.handle / ipcRenderer.invoke)
 ┌──────────────┴──────── preload.js (contextBridge) ──────────────────┐
-│ exposes a tiny, explicit API: window.cc.{listSources, pickSource,    │
-│ settings.get/set, ...}  — no raw ipcRenderer, no Node in the page    │
+│ exposes a tiny, explicit API: window.cc.{clipboard, settings, turn,  │
+│ files, capture, window}  — no raw ipcRenderer, no Node in the page   │
 └──────────────▲───────────────────────────────────────────────────────┘
                │
 ┌──────────────┴──────────── renderer (Chromium) ─────────────────────┐
@@ -63,61 +67,103 @@ it still runs side by side (that is how two copies connect on one PC during deve
 
 ```
 cryptchat/
-├─ package.json
-├─ electron-builder.yml
+├─ package.json                 version, scripts (start, test, dist), devDependencies
+├─ electron-builder.yml         installer (NSIS) settings
+├─ start.cmd                    npm install on the first run, then starts the app
 ├─ LICENSE                      MIT
 ├─ README.md
+├─ CHANGELOG.md                 release notes
+├─ assets/                      README images + logo source
+├─ build/                       installer icons (icon.ico, icon.png)
 ├─ docs/
 │  ├─ ARCHITECTURE.md           (this file)
 │  ├─ RELEASING.md              building and publishing the installer
 │  └─ TURN.md                   when a relay is needed, and how to set one up
-└─ src/
-   ├─ main/
-   │  ├─ main.js
-   │  ├─ capture.js
-   │  └─ secure-store.js
-   ├─ preload/
-   │  └─ preload.js
-   └─ renderer/
-      ├─ index.html
-      ├─ styles/
-      │  ├─ theme.css           color tokens, fonts
-      │  ├─ layout.css          the 4-panel grid
-      │  └─ components.css      buttons, inputs, modal, log lines
-      └─ js/
-         ├─ app.js              bootstrap: wires modules together
-         ├─ core/
-         │  ├─ events.js        tiny event bus (EventTarget wrapper)
-         │  ├─ logger.js        → KERNEL_LOG panel + console
-         │  └─ settings.js      renderer-side settings access
-         ├─ net/
-         │  ├─ peer-session.js  one RTCPeerConnection + its channels (one per remote peer)
-         │  ├─ negotiation.js   "perfect negotiation" over the control channel
-         │  ├─ ice-config.js    builds iceServers / iceTransportPolicy from settings
-         │  ├─ payload.js       SDP ⇄ compact copy-paste string
-         │  ├─ stats.js         getStats → connection type, RTT, bitrate, loss
-         │  └─ signaling/
-         │     └─ manual.js     copy-paste signaling (v1)
-         ├─ media/
-         │  ├─ microphone.js    device list, constraints, mute, device hot-swap
-         │  ├─ playback.js      remote audio element, deafen, output volume
-         │  ├─ voice-activity.js  AnalyserNode → "speaking" indicator
-         │  └─ screen.js        start/stop share, replaceTrack, contentHint, bitrate
-         ├─ chat/
-         │  └─ chat.js          alias, message protocol, rendering
-         ├─ security/
-         │  └─ verify.js        SAS verification code from DTLS fingerprints
-         └─ ui/
-            ├─ connection-panel.js
-            ├─ av-panel.js
-            ├─ chat-panel.js
-            ├─ log-panel.js
-            ├─ source-picker.js
-            └─ settings-modal.js
+├─ src/
+│  ├─ main/                     main process (Node)
+│  │  ├─ main.js                window, app:// scheme, CSP, permissions, single-instance lock, IPC
+│  │  ├─ capture.js             screen/window list and single-use pick for getDisplayMedia()
+│  │  ├─ cloudflare-turn.js     Cloudflare TURN key → short-lived ICE credentials
+│  │  ├─ file-receive.js        writes incoming files (.part, safe names, MOTW, friendlyFsError)
+│  │  ├─ secure-store.js        network settings: validation + safeStorage (DPAPI) encryption
+│  │  └─ window-state.js        window size/position, remembered per profile
+│  ├─ preload/
+│  │  └─ preload.js             the only bridge into the page: window.cc
+│  └─ renderer/
+│     ├─ index.html             the 4-panel UI, settings and help dialogs
+│     ├─ styles/
+│     │  ├─ theme.css           color tokens, fonts
+│     │  ├─ layout.css          the 4-panel grid (left column 352px)
+│     │  ├─ components.css      buttons, inputs, dialogs, log lines
+│     │  └─ stage.css           STAGE theme: everything under data-theme="stage"
+│     └─ js/
+│        ├─ theme-boot.js       classic script in <head>: saved theme before the first paint
+│        ├─ app.js              bootstrap: creates the modules and wires them together
+│        ├─ core/
+│        │  ├─ logger.js        central log (KERNEL_LOG + console), secret() marking
+│        │  └─ log-report.js    COPY_LOG text: IP/host/payload masking, size cap
+│        ├─ net/
+│        │  ├─ peer-session.js  one RTCPeerConnection + slots and channels; perfect negotiation, HOLD_OPEN
+│        │  ├─ connection.js    copy-paste signaling state machine (offer → answer → connected)
+│        │  ├─ payload.js       SDP ⇄ copy-paste string (CC1.)
+│        │  ├─ sdp.js           small SDP edits (Opus stereo, withGeneration)
+│        │  ├─ protocol.js      DataChannel message envelope { v, type, ... }
+│        │  ├─ ice-config.js    RTCConfiguration (iceServers, iceTransportPolicy) from settings
+│        │  ├─ network-settings.js  renderer-side cache of the network settings
+│        │  ├─ nat-check.js     NAT_CHECK: direct link possible, or TURN needed
+│        │  ├─ turn-test.js     TEST_TURN: asks the TURN server for a relay candidate
+│        │  └─ stats.js         getStats → route, RTT, bitrate, loss
+│        ├─ media/
+│        │  ├─ microphone.js    device list, DSP options, the live capture track
+│        │  ├─ voice.js         voice call: mic slot, the peer's voice, mute/deafen
+│        │  ├─ speakers.js      output device choice, routing via setSinkId
+│        │  ├─ volume.js        peer voice and system audio levels (0–100%)
+│        │  ├─ voice-activity.js  AnalyserNode → "speaking" indicator
+│        │  ├─ screen.js        start/switch/stop share, codec, presets, CPU safety net
+│        │  ├─ sounds.js        notification sounds synthesized with Web Audio
+│        │  └─ device-errors.js mic/speaker/capture errors as readable text
+│        ├─ chat/
+│        │  └─ chat.js          alias, message protocol, sanitizing
+│        ├─ transfer/
+│        │  └─ file-transfer.js file offer/accept, streaming, backpressure, acks
+│        ├─ security/
+│        │  ├─ verification.js  SAS verification code from DTLS fingerprints
+│        │  └─ words.js         frozen 256-word list
+│        └─ ui/                 (the only layer that touches the DOM)
+│           ├─ connection-panel.js   CONNECTION_MATRIX buttons and phase-driven state
+│           ├─ nat-check-button.js   NAT_CHECK button and its verdict
+│           ├─ verify-panel.js       VERIFY_CODE box, [ VERIFIED ] tag
+│           ├─ av-panel.js           MIC_SRC / AUDIO_OUT, TOGGLE_MIC / DEAFEN, speaking light
+│           ├─ screen-panel.js       SHARE_SCR / SWITCH / STOP, source picker, [FULL], [ PIP ]
+│           ├─ screen-view.js        STAGE: shared screen here / in its own window / hidden
+│           ├─ theme.js              Settings → APPEARANCE, the current theme
+│           ├─ labels.js             terminal wording ⇄ plain wording
+│           ├─ chat-panel.js         ENCRYPTED_CHAT (everything via textContent)
+│           ├─ transfer-panel.js     file lines in the chat, progress, ACCEPT / DECLINE
+│           ├─ log-panel.js          KERNEL_LOG panel
+│           ├─ scroll-log.js         line-capped, scrolling log helper
+│           ├─ link-status.js        "LINK: SRFLX · 23 ms · …" header line
+│           ├─ copy-log-button.js    [ COPY_LOG ]
+│           ├─ privacy.js            HIDE_IP_AND_PAYLOAD (privacy mode)
+│           ├─ notifications.js      which event plays which sound, what lights up
+│           ├─ attention.js          "look here" glow, taskbar flash
+│           ├─ network-settings-panel.js  Settings → NETWORK
+│           ├─ audio-settings.js     Settings → AUDIO_DSP checkboxes
+│           └─ dialog.js             <dialog> open/close helper
+├─ test/
+│  ├─ run.js                    test runner (unit + e2e; *.local.test.js skipped in CI)
+│  ├─ unit/                     plain Node tests (*.test.mjs): protocol, SDP, SAS, NAT verdicts…
+│  ├─ e2e/                      two-window end-to-end tests (harness.js + *.test.js)
+│  └─ fixtures/
+│     └─ pattern-window.js      harmless pattern window for screen-share tests
+└─ tools/
+   └─ icon/                     build-icons.js (logo → icons), make-ico.js (PNG → .ico)
 ```
 
-**Rule:** `net/`, `media/`, `chat/` and `security/` never touch the DOM. `ui/` never touches
-`RTCPeerConnection`. They communicate through the event bus. Each part can then be understood
+**Rule:** `net/`, `media/`, `chat/`, `transfer/` and `security/` never touch the DOM. `ui/` never
+touches `RTCPeerConnection`. There is no separate event bus: each model class (`PeerSession`,
+`Connection`, `Voice`, `Chat`…) extends `EventTarget` and dispatches events, `app.js` creates
+them, and the `ui/` modules draw the screen from those events. Each part can then be understood
 and tested on its own.
 
 ## 5. Connection design
@@ -125,10 +171,11 @@ and tested on its own.
 ### 5.1 One `PeerSession` per remote peer
 
 Everything about one remote peer (its `RTCPeerConnection`, channels, transceivers, stats) lives in
-one `PeerSession` object. The app keeps a `Map<peerId, PeerSession>`.
+one `PeerSession` object. Today `Connection` (`net/connection.js`) holds a single `session`;
+for groups it becomes a `Map<peerId, PeerSession>`.
 
-v1 only ever has one entry. Groups (3–4 people, full mesh) later just mean more entries, so the
-core does not need a rewrite. This costs almost nothing now.
+Groups (3–4 people, full mesh) later just mean more `PeerSession`s, so the core does not need a
+rewrite. This costs almost nothing now.
 
 ### 5.2 Everything is created before the first offer
 
@@ -168,7 +215,8 @@ crash, and **no dummy black canvas track**. Stopping is `replaceTrack(null)`.
    `failed` → restart immediately. If the link is not back within 30 s, the session closes with
    "Link lost". **Limit:** the restart offer travels through the same tunnel. If the only path
    is gone for good, nothing can deliver it without a signaling server, so new payloads are
-   needed. Room-code signaling (v2) would remove this limit.
+   needed. The planned contacts feature (rendezvous over public Nostr relays) would remove
+   this limit.
 
 Signaling sits behind a small interface (`send(msg)`, `onMessage`), so a "room code" transport can
 be added later without touching `PeerSession`. Planned: contacts that meet over public Nostr relays.
@@ -203,7 +251,7 @@ CC1.<base64url( deflate-raw( JSON{ t: "offer"|"answer", sdp: "...", v: 1 } ) )>
     HTTP request, and it runs in the main process (the renderer's CSP allows none).
   - **Custom TURN** (e.g. coturn): static URL + username + password.
 - **Storage:** `src/main/secure-store.js` validates the settings (URL schemes, lengths, "RELAY_ONLY
-  needs TURN") and writes them encrypted with Electron `safeStorage` (Windows DPAPI) to
+  needs TURN", HOLD_OPEN time) and writes them encrypted with Electron `safeStorage` (Windows DPAPI) to
   `userData/network.bin`, using an atomic write. The renderer only talks to it over IPC.
   New settings apply to the **next** link.
 - **Relay-only mode** → `iceTransportPolicy: 'relay'`: our payload contains only relay candidates,
@@ -265,8 +313,8 @@ Each side takes both DTLS fingerprints from the SDP (`a=fingerprint`), sorts the
 ### Microphone
 
 - `getUserMedia({ audio: { deviceId, echoCancellation, noiseSuppression, autoGainControl } })`.
-  Each processing option can be toggled in settings. For a "music mode" all of them are off and
-  Opus is set to stereo with a higher bitrate.
+  Each processing option can be toggled in settings (AUDIO_DSP). The mic is sent mono and
+  voice-tuned; stereo and a higher bitrate apply only to system audio (see below).
 - Toggle mic = `track.enabled = false`. The track keeps running, so unmuting is instant.
 - Device hot-swap via `devicechange` + `replaceTrack`.
 - Captured only during a call, never at startup. Chromium normally hides device names until
@@ -444,7 +492,7 @@ sender                                   receiver
 
 ## 12. UI
 
-Same 4-panel layout as the original:
+The default TERMINAL theme has the same 4-panel layout as the original:
 
 ```
 ┌ CONNECTION_MATRIX ─────────┐┌ A.V._INTERFACE ──────────────────────┐
@@ -464,7 +512,21 @@ Same 4-panel layout as the original:
 - All strings, including logs, are in English.
 - Colors live in CSS custom properties in `theme.css`.
 - Window: opens at 1160×700 content, minimum 1100×660 (978×563 on small screens), size and
-  position remembered (`src/main/window-state.js`). The left column stays 352px.
+  position remembered (`src/main/window-state.js`). In
+  TERMINAL the left column stays 352px.
+- **Themes** (`ui/theme.js`, Settings → APPEARANCE, stored in `cc.appearance`). TERMINAL is the
+  default and STAGE is a calmer one. A theme is `data-theme` on `<html>`:
+  - *Look and layout*: `stage.css` overrides the tokens and rearranges the same HTML with grid
+    areas. Nothing in it applies to TERMINAL.
+  - *Wording* (`ui/labels.js`): the HTML and the code are written in the terminal wording. Static
+    text is marked `data-label`, code uses `setLabel()`; the plain versions sit in one table, and a
+    theme change rewrites what is on screen. A new label needs an entry there: `theme.test.js`
+    fails if terminal wording is left in STAGE. Log messages stay technical, but the controls they
+    mention get their plain names. COPY_LOG always uses the terminal wording.
+  - *Shared screen* (`ui/screen-view.js`): STAGE has no empty screen area. A share moves the picture
+    into the large area (`data-screen="here"`), into a PiP window, or stays a single line, as
+    chosen in Settings. Chromium opens PiP only after a click, but here the peer starts it, so the
+    main process makes that one call with a user gesture (`window:open-pip`).
 - **COPY_LOG** (`core/log-report.js`): the log as text for bug reports. Masking does not depend
   on HIDE_IP_AND_PAYLOAD: IPs, STUN/TURN hosts and payloads by pattern, and personal details by
   marking. Modules wrap file names, window titles and aliases in `secret()` when they log;

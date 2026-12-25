@@ -1,6 +1,7 @@
 import { log } from '../core/logger.js';
 import { describeCaptureError } from '../media/device-errors.js';
 import { bindVolume } from './av-panel.js';
+import { setLabel } from './labels.js';
 
 /** SHARE_SCR / SWITCH / STOP, the source picker dialog, the incoming feed, [FULL] and [ PIP ]. */
 export function mountScreenPanel({ screenShare, connection, els }) {
@@ -53,7 +54,7 @@ export function mountScreenPanel({ screenShare, connection, els }) {
       const preset = dialog.querySelector(`input[name="share-preset"][value="${live.preset}"]`);
       if (preset) preset.checked = true;
     }
-    startButton.textContent = live ? 'SWITCH_SOURCE' : 'START_BROADCAST';
+    setLabel(startButton, live ? 'SWITCH_SOURCE' : 'START_BROADCAST');
     startButton.disabled = !selectedId;
     dialog.showModal();
     await loadSources();
@@ -102,12 +103,12 @@ export function mountScreenPanel({ screenShare, connection, els }) {
     name.className = 'source-name';
     const kind = document.createElement('span');
     kind.className = 'source-kind';
-    kind.textContent = source.kind === 'screen' ? '[SCR] ' : '[WIN] ';
+    setLabel(kind, source.kind === 'screen' ? '[SCR] ' : '[WIN] ');
     name.append(kind);
     if (screenShare.local?.sourceId === source.id) {
       const live = document.createElement('span');
       live.className = 'source-live';
-      live.textContent = '● LIVE ';
+      setLabel(live, '● LIVE ');
       name.append(live);
     }
     name.append(source.name);
@@ -125,13 +126,13 @@ export function mountScreenPanel({ screenShare, connection, els }) {
   function statusLine(text) {
     const line = document.createElement('p');
     line.className = 'placeholder-text';
-    line.textContent = text;
+    setLabel(line, text);
     return line;
   }
 
   let broadcastName = '';
   screenShare.addEventListener('local', ({ detail }) => {
-    shareButton.textContent = detail ? 'STOP' : 'SHARE_SCR';
+    setLabel(shareButton, detail ? 'STOP' : 'SHARE_SCR');
     shareButton.title = detail ? 'Stop sharing' : '';
     shareButton.classList.toggle('btn-danger', Boolean(detail));
     switchButton.hidden = !detail;
@@ -198,11 +199,6 @@ export function mountScreenPanel({ screenShare, connection, els }) {
     }
   });
 
-  function formatKbps(kbps) {
-    if (kbps == null) return '...';
-    return kbps >= 1000 ? `${(kbps / 1000).toFixed(2)} Mbps` : `${kbps} kbps`;
-  }
-
   async function toggleFullscreen() {
     if (video.hidden) return;
     try {
@@ -212,4 +208,9 @@ export function mountScreenPanel({ screenShare, connection, els }) {
       log.err(`Fullscreen failed: ${error.message}`);
     }
   }
+}
+
+export function formatKbps(kbps) {
+  if (kbps == null) return '...';
+  return kbps >= 1000 ? `${(kbps / 1000).toFixed(2)} Mbps` : `${kbps} kbps`;
 }

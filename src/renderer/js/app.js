@@ -21,6 +21,8 @@ import { Privacy } from './ui/privacy.js';
 import { mountNatCheck } from './ui/nat-check-button.js';
 import { mountNetworkSettings } from './ui/network-settings-panel.js';
 import { mountScreenPanel } from './ui/screen-panel.js';
+import { mountScreenView } from './ui/screen-view.js';
+import { mountAppearanceSettings, Theme } from './ui/theme.js';
 import { mountTransferPanel } from './ui/transfer-panel.js';
 import { Attention } from './ui/attention.js';
 import { mountNotifications } from './ui/notifications.js';
@@ -29,8 +31,15 @@ import { mountDialog } from './ui/dialog.js';
 
 const $ = (id) => document.getElementById(id);
 
+const theme = new Theme();
 const privacy = new Privacy();
-mountLogPanel($('kernel-log'), privacy);
+mountLogPanel($('kernel-log'), privacy, theme);
+mountAppearanceSettings({
+  theme,
+  themeSelect: $('theme-select'),
+  sharedScreenRow: $('shared-screen-row'),
+  sharedScreenSelect: $('shared-screen'),
+});
 mountCopyLog({ button: $('btn-copy-log') });
 
 const hideSensitive = $('hide-sensitive');
@@ -96,8 +105,8 @@ mountChatPanel({
   form: $('chat-form'),
   messageInput: $('chat-input'),
   sendButton: $('btn-send'),
-  localName: document.querySelector('#peer-local .peer-name'),
-  remoteName: document.querySelector('#peer-remote .peer-name'),
+  localCard: $('peer-local'),
+  remoteCard: $('peer-remote'),
 });
 
 mountTransferPanel({
@@ -175,6 +184,23 @@ mountScreenPanel({
   },
 });
 
+mountScreenView({
+  screenShare,
+  chat,
+  theme,
+  els: {
+    video: $('remote-video'),
+    remoteStrip: $('remote-strip'),
+    remoteText: $('remote-strip-text'),
+    showButton: $('btn-screen-show'),
+    windowButton: $('btn-screen-window'),
+    hideButton: $('btn-screen-hide'),
+    localStrip: $('local-strip'),
+    localText: $('local-strip-text'),
+    localStats: $('local-strip-stats'),
+  },
+});
+
 // Mounted last: it highlights lines the panels above have just appended.
 mountNotifications({
   sounds,
@@ -201,7 +227,7 @@ mountNotifications({
 window.addEventListener('beforeunload', () => connection.terminate());
 
 // Development only (never in a packaged build): poke at the live objects from DevTools (F12).
-if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, networkSettings, verification, transfers, speakers, sounds, attention, privacy };
+if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, networkSettings, verification, transfers, speakers, sounds, attention, privacy, theme };
 
 const { electron, chrome } = window.cc.versions;
 log.info(`--- SYSTEM BOOT --- CryptChat v${window.cc.version}`);

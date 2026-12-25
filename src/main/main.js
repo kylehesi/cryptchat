@@ -100,6 +100,17 @@ function registerIpc() {
     }
   });
 
+  // STAGE theme, "open it in a separate window": PiP needs a user gesture, but the peer starts the
+  // share. The page can trigger only this one call with a gesture, nothing else.
+  ipcMain.handle('window:open-pip', (event) => {
+    if (!isOwnOrigin(event.senderFrame?.url)) return false;
+    const userGesture = true;
+    return event.sender.executeJavaScript(
+      "document.getElementById('remote-video').requestPictureInPicture().then(() => true, () => false)",
+      userGesture,
+    );
+  });
+
   // Notifications: flash the taskbar button while the window is in the background.
   const flashing = new WeakSet();
   ipcMain.handle('window:flash', (event) => {

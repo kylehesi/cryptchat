@@ -1,7 +1,7 @@
 // System audio capture excludes our own playback (the echo fix), through the app's real capture
 // path (capture.js handler + restrictOwnAudio). Local only: needs real loopback audio, so fake
-// media devices are OFF here. This test makes no call, but the app's boot probe still opens the
-// real microphone for a moment, as it always does on start.
+// media devices are OFF here. This test makes no call, so the real microphone is never opened
+// (the app only captures the mic during a call).
 //
 // Plays a 1 kHz tone inside the app ("own") and a 2.5 kHz tone from PowerShell ("another app"),
 // then checks which ones the captured system audio contains.

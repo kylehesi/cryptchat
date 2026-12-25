@@ -1,5 +1,9 @@
 // "LINK: SRFLX · 23 ms · ↑48k ↓1.2M · LOSS 0.0%" in the KERNEL_LOG header.
 
+import { setLabel } from './labels.js';
+
+const PLAIN_ROUTES = { HOST: 'Local network', SRFLX: 'Direct', RELAY: 'Relay' };
+
 export function mountLinkStatus({ connection, element }) {
   let lastStats = null;
 
@@ -18,17 +22,18 @@ export function mountLinkStatus({ connection, element }) {
     element.classList.toggle('is-unstable', phase === 'reconnecting');
 
     if (phase === 'reconnecting') {
-      element.textContent = 'LINK: UNSTABLE';
+      setLabel(element, 'LINK: UNSTABLE', 'Reconnecting...');
     } else if (phase === 'connected' && lastStats) {
-      const parts = [`LINK: ${routeLabel(lastStats.route)}`];
+      const route = routeLabel(lastStats.route);
+      const parts = [];
       if (lastStats.rttMs != null) parts.push(`${lastStats.rttMs} ms`);
       if (lastStats.upKbps != null) parts.push(`↑${formatRate(lastStats.upKbps)} ↓${formatRate(lastStats.downKbps)}`);
       if (lastStats.lossPct != null) parts.push(`LOSS ${lastStats.lossPct.toFixed(1)}%`);
-      element.textContent = parts.join(' · ');
+      setLabel(element, [`LINK: ${route}`, ...parts].join(' · '), [PLAIN_ROUTES[route], ...parts].join(' · ').replace('LOSS', 'loss'));
     } else if (phase === 'connected' || phase === 'connecting') {
-      element.textContent = 'LINK: ...';
+      setLabel(element, 'LINK: ...', 'Connecting...');
     } else {
-      element.textContent = 'LINK: OFFLINE';
+      setLabel(element, 'LINK: OFFLINE', 'Offline');
     }
   }
 

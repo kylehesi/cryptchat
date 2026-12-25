@@ -2,6 +2,7 @@
 
 import { log } from '../core/logger.js';
 import { describeMicError } from '../media/device-errors.js';
+import { setLabel } from './labels.js';
 
 export function mountAvPanel({ voice, microphone, speakers, connection, micSelect, outSelect, voiceVolume, micButton, deafenButton, localCard, remoteCard }) {
   // Peer voice volume, on the remote card (one card per peer later, one slider each).
@@ -26,6 +27,8 @@ export function mountAvPanel({ voice, microphone, speakers, connection, micSelec
   voice.addEventListener('local-state', ({ detail }) => {
     micButton.classList.toggle('is-off', !detail.micOn);
     deafenButton.classList.toggle('is-off', detail.deafened);
+    setLabel(micButton, 'TOGGLE_MIC', detail.micOn ? 'Mute' : 'Unmute');
+    setLabel(deafenButton, 'DEAFEN', detail.deafened ? 'Undeafen' : 'Deafen');
     renderCard(localCard, detail);
   });
 
@@ -70,7 +73,7 @@ function fillSelect(select, devices, selectedId) {
   );
   if (!devices.length) {
     const option = document.createElement('option');
-    option.textContent = '[ NO DEVICES ]';
+    setLabel(option, '[ NO DEVICES ]');
     select.append(option);
   }
   select.disabled = !devices.length;

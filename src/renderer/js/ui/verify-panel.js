@@ -1,3 +1,5 @@
+import { setLabel } from './labels.js';
+
 /** VERIFY_CODE box (replaces the remote-payload section while linked) and the chat header tag. */
 export function mountVerifyPanel({ verification, els }) {
   const { remoteSection, verifySection, code, okButton, badButton, tag } = els;
@@ -17,9 +19,9 @@ export function mountVerifyPanel({ verification, els }) {
     code.textContent = state.code;
     code.classList.toggle('is-verified', verified);
     okButton.disabled = verified;
-    okButton.textContent = verified ? 'VERIFIED' : 'MATCH';
+    setLabel(okButton, verified ? 'VERIFIED' : 'MATCH');
 
-    tag.textContent = verified ? '[ VERIFIED ]' : '[ UNVERIFIED ]';
+    setLabel(tag, verified ? '[ VERIFIED ]' : '[ UNVERIFIED ]');
     tag.classList.toggle('is-verified', verified);
     tag.classList.toggle('is-pending', !verified);
   }

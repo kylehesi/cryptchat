@@ -1,4 +1,5 @@
 import { log } from '../core/logger.js';
+import { setLabel } from './labels.js';
 
 // Per phase: label of the primary button and which controls are usable.
 const PHASE_UI = {
@@ -69,7 +70,7 @@ export function mountConnectionPanel({ connection, privacy, localPayload, remote
 
   function render(phase) {
     const ui = PHASE_UI[phase];
-    primaryButton.textContent = ui.primary;
+    setLabel(primaryButton, ui.primary);
     primaryButton.classList.toggle('btn-danger', ui.primaryDanger);
     primaryButton.disabled = !ui.primaryEnabled;
     connectButton.disabled = !ui.connectEnabled;

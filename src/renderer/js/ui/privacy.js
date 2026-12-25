@@ -60,6 +60,7 @@ export class Privacy extends EventTarget {
     if (!box) return;
     const length = textarea.value.length;
     box.classList.toggle('has-value', length > 0);
+    box.dataset.maskPlain = length ? 'Hidden. Click to copy.' : '';
     box.dataset.mask = length ? `[ HIDDEN · ${length} CHARS · CLICK TO COPY ]` : '';
   }
 }

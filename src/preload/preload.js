@@ -30,6 +30,8 @@ contextBridge.exposeInMainWorld('cc', {
   window: {
     /** Flashes the taskbar button until the window is focused (no-op if it already is). */
     flash: () => ipcRenderer.invoke('window:flash'),
+    /** Opens the peer's shared screen as a floating window without a click. @returns {Promise<boolean>} */
+    openPip: () => ipcRenderer.invoke('window:open-pip'),
   },
   files: {
     // Receiving side: the main process owns the disk. All return { ok, error? , ... }.

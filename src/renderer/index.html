@@ -5,9 +5,11 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>CryptChat</title>
+  <script src="js/theme-boot.js"></script>
   <link rel="stylesheet" href="styles/theme.css">
   <link rel="stylesheet" href="styles/layout.css">
   <link rel="stylesheet" href="styles/components.css">
+  <link rel="stylesheet" href="styles/stage.css">
 </head>
 <body>
   <!-- Icon sprite: referenced with <use href="#i-..."> -->
@@ -36,47 +38,47 @@
       <!-- CONNECTION_MATRIX -->
       <section class="panel panel-connection" aria-labelledby="h-connection">
         <header class="panel-header">
-          <h2 class="panel-title" id="h-connection"><span class="tag">[ SYS ]</span> ~ CONNECTION_MATRIX</h2>
+          <h2 class="panel-title" id="h-connection"><span class="deco">[ SYS ] ~ </span><span data-label>CONNECTION_MATRIX</span></h2>
           <span class="header-actions">
             <button class="btn btn-header" id="btn-help" type="button"
-                    title="How to use" aria-label="How to use">[ ? ]</button>
+                    title="How to use" aria-label="How to use" data-label>[ ? ]</button>
             <button class="btn btn-header" id="btn-settings" type="button"
                     title="Settings" aria-label="Settings">
-              [ <svg class="icon"><use href="#i-gear"/></svg> ]
+              <span class="deco">[</span><svg class="icon"><use href="#i-gear"/></svg><span class="deco">]</span>
             </button>
           </span>
         </header>
         <div class="panel-body stack">
-          <label class="field-label" for="local-payload">1. LOCAL_PAYLOAD (OFFER/ANSWER):</label>
+          <label class="field-label" for="local-payload" data-label>1. LOCAL_PAYLOAD (OFFER/ANSWER):</label>
           <div class="payload-box">
             <textarea id="local-payload" class="payload" readonly spellcheck="false"
-                      placeholder="[ WAITING FOR GENERATION ]"></textarea>
+                      data-label-placeholder placeholder="[ WAITING FOR GENERATION ]"></textarea>
           </div>
           <div class="payload-actions">
-            <button class="btn" id="btn-generate" type="button">GENERATE_PAYLOAD</button>
+            <button class="btn" id="btn-generate" type="button" data-label>GENERATE_PAYLOAD</button>
             <button class="btn btn-nat" id="btn-nat-check" type="button"
                     title="Check whether your network needs a TURN relay, before exchanging payloads"
-                    aria-label="Check whether your network needs TURN">NAT_CHECK</button>
+                    aria-label="Check whether your network needs TURN" data-label>NAT_CHECK</button>
           </div>
 
           <div class="stack" id="remote-section">
-            <label class="field-label gap-top" for="remote-payload">2. REMOTE_PAYLOAD (INJECT):</label>
+            <label class="field-label gap-top" for="remote-payload" data-label>2. REMOTE_PAYLOAD (INJECT):</label>
             <div class="payload-box">
               <textarea id="remote-payload" class="payload" spellcheck="false"
-                        placeholder="[ INJECT REMOTE HASH HERE ]"></textarea>
+                        data-label-placeholder placeholder="[ INJECT REMOTE HASH HERE ]"></textarea>
               <button class="btn btn-tiny payload-clear" id="btn-remote-clear" type="button"
-                      title="Clear the pasted payload" aria-label="Clear the pasted payload">[×]</button>
+                      title="Clear the pasted payload" aria-label="Clear the pasted payload" data-label>[×]</button>
             </div>
-            <button class="btn" id="btn-connect" type="button">EXECUTE_CONNECT</button>
+            <button class="btn" id="btn-connect" type="button" data-label>EXECUTE_CONNECT</button>
           </div>
 
           <!-- Replaces the remote section once the link is up -->
           <div class="stack" id="verify-section" hidden>
-            <span class="field-label gap-top">3. VERIFY_CODE (read aloud, must match):</span>
+            <span class="field-label gap-top" data-label>3. VERIFY_CODE (read aloud, must match):</span>
             <output class="verify-code" id="verify-code" aria-live="polite">...</output>
             <div class="settings-row">
-              <button class="btn btn-accent" id="btn-verify-ok" type="button">MATCH</button>
-              <button class="btn btn-danger" id="btn-verify-bad" type="button">MISMATCH</button>
+              <button class="btn btn-accent" id="btn-verify-ok" type="button" data-label>MATCH</button>
+              <button class="btn btn-danger" id="btn-verify-bad" type="button" data-label>MISMATCH</button>
             </div>
           </div>
         </div>
@@ -85,19 +87,19 @@
       <!-- ENCRYPTED_CHAT -->
       <section class="panel panel-chat" aria-labelledby="h-chat">
         <header class="panel-header">
-          <h2 class="panel-title" id="h-chat"><span class="tag">[ SYS ]</span> ~ ENCRYPTED_CHAT</h2>
+          <h2 class="panel-title" id="h-chat"><span class="deco">[ SYS ] ~ </span><span data-label>ENCRYPTED_CHAT</span></h2>
           <span class="verify-tag" id="verify-tag" hidden></span>
         </header>
         <div class="panel-body chat-body">
           <input id="chat-alias" class="input" type="text" maxlength="16" spellcheck="false"
-                 placeholder="> SET ALIAS..." aria-label="Alias">
+                 data-label-placeholder placeholder="> SET ALIAS..." aria-label="Alias">
           <div id="chat-log" class="chat-log" role="log" aria-live="polite"></div>
           <form id="chat-form" class="chat-form">
             <input id="chat-input" class="input" type="text" maxlength="2000" autocomplete="off"
-                   placeholder="> TYPE MESSAGE..." aria-label="Message">
+                   data-label-placeholder placeholder="> TYPE MESSAGE..." aria-label="Message">
             <button class="btn btn-icon" id="btn-file" type="button" title="Send file (or drop it on the chat)"
-                    aria-label="Send file">[ + ]</button>
-            <button class="btn" id="btn-send" type="submit">SEND</button>
+                    aria-label="Send file" data-label>[ + ]</button>
+            <button class="btn" id="btn-send" type="submit" data-label>SEND</button>
             <input id="file-input" type="file" multiple hidden>
           </form>
         </div>
@@ -108,13 +110,24 @@
       <!-- A.V._INTERFACE -->
       <section class="panel panel-av" aria-labelledby="h-av">
         <header class="panel-header">
-          <h2 class="panel-title" id="h-av"><span class="tag">[ SYS ]</span> ~ A.V._INTERFACE</h2>
+          <h2 class="panel-title" id="h-av"><span class="deco">[ SYS ] ~ </span><span data-label>A.V._INTERFACE</span></h2>
         </header>
         <div class="panel-body av-body">
+          <!-- STAGE theme only: a share whose picture is not in the window (ui/screen-view.js) -->
+          <div class="share-strip" id="remote-strip" role="status" hidden>
+            <span class="share-strip-text" id="remote-strip-text"></span>
+            <button class="btn" id="btn-screen-window" type="button">Open in window</button>
+            <button class="btn" id="btn-screen-show" type="button">Show here</button>
+          </div>
+          <div class="share-strip" id="local-strip" hidden>
+            <span class="share-strip-text" id="local-strip-text"></span>
+            <span class="share-strip-stats" id="local-strip-stats"></span>
+          </div>
+
           <div class="peers">
             <article class="peer-card peer-local" id="peer-local">
               <div class="avatar">L</div>
-              <span class="peer-name">LOCAL_USR</span>
+              <span class="peer-name" data-label>LOCAL_USR</span>
               <span class="peer-status">
                 <svg class="icon" data-role="mic" aria-label="Microphone"><use href="#i-mic"/></svg>
                 <svg class="icon" data-role="audio" aria-label="Audio output"><use href="#i-headphones"/></svg>
@@ -129,7 +142,7 @@
               </span>
               <input class="volume" id="vol-voice" type="range" min="0" max="100" step="5" value="100"
                      aria-label="Peer voice volume" title="VOICE_VOL 100%" disabled>
-              <button class="btn btn-tiny" id="btn-fullscreen" type="button" disabled>[FULL]</button>
+              <button class="btn btn-tiny" id="btn-fullscreen" type="button" disabled data-label>[FULL]</button>
             </article>
           </div>
 
@@ -137,42 +150,45 @@
             <!-- Input and output side by side: same height as the old single row -->
             <div class="device-row">
               <div class="device-field">
-                <label class="field-label" for="mic-src">MIC_SRC:</label>
+                <label class="field-label" for="mic-src" data-label>MIC_SRC:</label>
                 <select id="mic-src" class="select">
-                  <option>[ NO DEVICES ]</option>
+                  <option data-label>[ NO DEVICES ]</option>
                 </select>
               </div>
               <div class="device-field">
-                <label class="field-label" for="audio-out">AUDIO_OUT:</label>
+                <label class="field-label" for="audio-out" data-label>AUDIO_OUT:</label>
                 <select id="audio-out" class="select">
-                  <option>[ NO DEVICES ]</option>
+                  <option data-label>[ NO DEVICES ]</option>
                 </select>
               </div>
             </div>
             <div class="btn-row">
-              <button class="btn" id="btn-mic" type="button" data-sound="none">TOGGLE_MIC</button>
-              <button class="btn" id="btn-deafen" type="button" data-sound="none">DEAFEN</button>
+              <button class="btn" id="btn-mic" type="button" data-sound="none" data-label>TOGGLE_MIC</button>
+              <button class="btn" id="btn-deafen" type="button" data-sound="none" data-label>DEAFEN</button>
               <!-- While sharing this cell splits into [ SWITCH ] [ STOP ] -->
               <div class="share-cell">
-                <button class="btn" id="btn-switch" type="button" title="Share another screen or window without stopping" hidden>SWITCH</button>
-                <button class="btn" id="btn-share" type="button" data-sound="none" disabled>SHARE_SCR</button>
+                <button class="btn" id="btn-switch" type="button" title="Share another screen or window without stopping" hidden data-label>SWITCH</button>
+                <button class="btn" id="btn-share" type="button" data-sound="none" disabled data-label>SHARE_SCR</button>
               </div>
             </div>
           </div>
 
           <div class="screen" id="screen">
             <video id="remote-video" autoplay playsinline muted hidden></video>
-            <p class="screen-placeholder" id="screen-placeholder">[ NO INCOMING FEED ]</p>
+            <p class="screen-placeholder" id="screen-placeholder" data-label>[ NO INCOMING FEED ]</p>
             <p class="screen-badge" id="screen-badge" hidden></p>
             <p class="screen-stats" id="screen-rx" hidden></p>
             <!-- Only while the peer shares WITH system audio -->
             <div class="screen-volume" id="screen-volume" hidden>
-              <label class="field-label" for="vol-system">SYS_VOL</label>
+              <label class="field-label" for="vol-system" data-label>SYS_VOL</label>
               <input class="volume" id="vol-system" type="range" min="0" max="100" step="5" value="100"
                      aria-label="Peer system audio volume">
               <output id="vol-system-value" for="vol-system">100%</output>
             </div>
-            <button class="btn btn-accent btn-pip" id="btn-pip" type="button" disabled>[ PIP ]</button>
+            <div class="screen-actions">
+              <button class="btn btn-hide" id="btn-screen-hide" type="button">Hide</button>
+              <button class="btn btn-accent btn-pip" id="btn-pip" type="button" disabled data-label>[ PIP ]</button>
+            </div>
           </div>
         </div>
       </section>
@@ -180,12 +196,12 @@
       <!-- KERNEL_LOG -->
       <section class="panel panel-log" aria-labelledby="h-log">
         <header class="panel-header">
-          <h2 class="panel-title" id="h-log"><span class="tag">[ SYS ]</span> ~ KERNEL_LOG</h2>
+          <h2 class="panel-title" id="h-log"><span class="deco">[ SYS ] ~ </span><span data-label>KERNEL_LOG</span></h2>
           <span class="header-actions">
             <span class="link-status" id="link-status" role="status">LINK: OFFLINE</span>
             <button class="btn btn-header" id="btn-copy-log" type="button"
                     title="Copy the log for a bug report (IPs, hosts, payloads and names are masked)"
-                    aria-label="Copy the log for a bug report">[ COPY_LOG ]</button>
+                    aria-label="Copy the log for a bug report" data-label>[ COPY_LOG ]</button>
           </span>
         </header>
         <div id="kernel-log" class="panel-body kernel-log" role="log" aria-live="polite"></div>
@@ -196,20 +212,36 @@
   <!-- Settings modal -->
   <dialog id="settings-dialog" class="modal" aria-labelledby="h-settings">
     <header class="panel-header">
-      <h2 class="panel-title" id="h-settings"><span class="tag">[ SYS ]</span> ~ SYSTEM_CONFIG</h2>
+      <h2 class="panel-title" id="h-settings"><span class="deco">[ SYS ] ~ </span><span data-label>SYSTEM_CONFIG</span></h2>
     </header>
     <div class="panel-body settings-body">
+      <fieldset class="settings-group" id="appearance-settings">
+        <legend class="field-label" data-label>APPEARANCE:</legend>
+        <label class="field-label" for="theme-select" data-label>THEME:</label>
+        <select id="theme-select" class="select">
+          <option value="terminal" data-label>TERMINAL (default)</option>
+          <option value="stage" data-label>STAGE</option>
+        </select>
+        <div class="stack" id="shared-screen-row" hidden>
+          <label class="field-label" for="shared-screen">When your friend shares their screen</label>
+          <select id="shared-screen" class="select">
+            <option value="here">Show it here</option>
+            <option value="window">Open it in a separate window</option>
+            <option value="hidden">Only tell me</option>
+          </select>
+        </div>
+      </fieldset>
       <fieldset class="settings-group" id="audio-settings">
-        <legend class="field-label">AUDIO_DSP:</legend>
-        <label class="check"><input type="checkbox" data-key="echoCancellation"> ECHO_CANCELLATION</label>
-        <label class="check"><input type="checkbox" data-key="noiseSuppression"> NOISE_SUPPRESSION</label>
-        <label class="check"><input type="checkbox" data-key="autoGainControl"> AUTO_GAIN_CONTROL</label>
+        <legend class="field-label" data-label>AUDIO_DSP:</legend>
+        <label class="check"><input type="checkbox" data-key="echoCancellation"> <span data-label>ECHO_CANCELLATION</span></label>
+        <label class="check"><input type="checkbox" data-key="noiseSuppression"> <span data-label>NOISE_SUPPRESSION</span></label>
+        <label class="check"><input type="checkbox" data-key="autoGainControl"> <span data-label>AUTO_GAIN_CONTROL</span></label>
       </fieldset>
       <fieldset class="settings-group">
-        <legend class="field-label">VIDEO:</legend>
-        <label class="field-label" for="video-codec">SCREEN_CODEC:</label>
+        <legend class="field-label" data-label>VIDEO:</legend>
+        <label class="field-label" for="video-codec" data-label>SCREEN_CODEC:</label>
         <select id="video-codec" class="select">
-          <option value="auto">AUTO (AV1 → VP9 → VP8, steps down if the CPU cannot keep up)</option>
+          <option value="auto" data-label>AUTO (AV1 → VP9 → VP8, steps down if the CPU cannot keep up)</option>
           <option value="AV1">AV1 (sharpest at low bandwidth, uses more CPU)</option>
           <option value="VP9">VP9 (often hardware-accelerated)</option>
           <option value="VP8">VP8 (lightest, most compatible)</option>
@@ -217,50 +249,50 @@
         </select>
       </fieldset>
       <fieldset class="settings-group" id="privacy-settings">
-        <legend class="field-label">PRIVACY:</legend>
-        <label class="check"><input type="checkbox" id="hide-sensitive"> HIDE_IP_AND_PAYLOAD (for streaming; click a payload to copy it)</label>
+        <legend class="field-label" data-label>PRIVACY:</legend>
+        <label class="check"><input type="checkbox" id="hide-sensitive"> <span data-label>HIDE_IP_AND_PAYLOAD (for streaming; click a payload to copy it)</span></label>
       </fieldset>
       <fieldset class="settings-group" id="notify-settings">
-        <legend class="field-label">NOTIFICATIONS:</legend>
-        <label class="check"><input type="checkbox" data-key="eventsEnabled"> EVENT_SOUNDS (messages, link down, system alerts)</label>
-        <label class="check"><input type="checkbox" data-key="uiEnabled"> UI_SOUNDS (buttons, mic/deafen, screen share)</label>
-        <label class="check"><input type="checkbox" data-key="flashEnabled"> FLASH_TASKBAR (while in the background)</label>
+        <legend class="field-label" data-label>NOTIFICATIONS:</legend>
+        <label class="check"><input type="checkbox" data-key="eventsEnabled"> <span data-label>EVENT_SOUNDS (messages, link down, system alerts)</span></label>
+        <label class="check"><input type="checkbox" data-key="uiEnabled"> <span data-label>UI_SOUNDS (buttons, mic/deafen, screen share)</span></label>
+        <label class="check"><input type="checkbox" data-key="flashEnabled"> <span data-label>FLASH_TASKBAR (while in the background)</span></label>
         <div class="settings-row settings-row-center">
-          <label class="field-label settings-row-label" for="fx-volume">FX_VOLUME:</label>
+          <label class="field-label settings-row-label" for="fx-volume" data-label>FX_VOLUME:</label>
           <input class="volume volume-wide" id="fx-volume" type="range" min="0" max="100" step="5">
           <output class="settings-row-value" id="fx-volume-value" for="fx-volume"></output>
         </div>
         <div class="settings-row">
-          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="message">TEST_MSG</button>
-          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="disconnect">TEST_DOWN</button>
-          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="console">TEST_SYS</button>
-          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="ui:on">TEST_UI</button>
+          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="message" data-label>TEST_MSG</button>
+          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="disconnect" data-label>TEST_DOWN</button>
+          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="console" data-label>TEST_SYS</button>
+          <button class="btn btn-header" type="button" data-sound="none" data-test-sound="ui:on" data-label>TEST_UI</button>
         </div>
       </fieldset>
       <fieldset class="settings-group" id="network-settings">
-        <legend class="field-label">NETWORK:</legend>
-        <label class="field-label" for="net-stun">STUN_SERVERS (one per line):</label>
+        <legend class="field-label" data-label>NETWORK:</legend>
+        <label class="field-label" for="net-stun" data-label>STUN_SERVERS (one per line):</label>
         <textarea id="net-stun" class="payload payload-short" spellcheck="false"></textarea>
-        <span class="field-label">CLOUDFLARE_TURN (optional, credentials minted per link):</span>
+        <span class="field-label" data-label>CLOUDFLARE_TURN (optional, credentials minted per link):</span>
         <div class="settings-row">
           <input id="net-cf-key" class="input sensitive" type="text" spellcheck="false" autocomplete="off"
-                 placeholder="> TURN_KEY_ID" aria-label="Cloudflare TURN key ID">
+                 data-label-placeholder placeholder="> TURN_KEY_ID" aria-label="Cloudflare TURN key ID">
           <input id="net-cf-token" class="input" type="password" autocomplete="off"
-                 placeholder="> API_TOKEN" aria-label="Cloudflare TURN API token">
+                 data-label-placeholder placeholder="> API_TOKEN" aria-label="Cloudflare TURN API token">
         </div>
-        <label class="field-label" for="net-turn-urls">CUSTOM_TURN_URLS (one per line, optional):</label>
+        <label class="field-label" for="net-turn-urls" data-label>CUSTOM_TURN_URLS (one per line, optional):</label>
         <textarea id="net-turn-urls" class="payload payload-short sensitive" spellcheck="false"
                   placeholder="turn:turn.example.com:3478&#10;turns:turn.example.com:5349"></textarea>
         <div class="settings-row">
           <input id="net-turn-user" class="input sensitive" type="text" spellcheck="false" autocomplete="off"
-                 placeholder="> TURN_USER" aria-label="TURN username">
+                 data-label-placeholder placeholder="> TURN_USER" aria-label="TURN username">
           <input id="net-turn-pass" class="input" type="password" autocomplete="off"
-                 placeholder="> TURN_PASS" aria-label="TURN password">
+                 data-label-placeholder placeholder="> TURN_PASS" aria-label="TURN password">
         </div>
-        <label class="check"><input type="checkbox" id="net-relay-only"> RELAY_ONLY (hide my IP, needs TURN)</label>
-        <label class="field-label" for="net-hold-open">HOLD_OPEN (after you answer, stay reachable while the peer pastes it):</label>
+        <label class="check"><input type="checkbox" id="net-relay-only"> <span data-label>RELAY_ONLY (hide my IP, needs TURN)</span></label>
+        <label class="field-label" for="net-hold-open" data-label>HOLD_OPEN (after you answer, stay reachable while the peer pastes it):</label>
         <select id="net-hold-open" class="select">
-          <option value="0">OFF</option>
+          <option value="0" data-label>OFF</option>
           <option value="30">30 s</option>
           <option value="60">1 min</option>
           <option value="120">2 min (default)</option>
@@ -268,77 +300,83 @@
           <option value="300">5 min</option>
         </select>
         <div class="settings-row">
-          <button class="btn" id="btn-net-test" type="button">TEST_TURN</button>
-          <button class="btn" id="btn-net-defaults" type="button">DEFAULTS</button>
-          <button class="btn btn-accent" id="btn-net-save" type="button">SAVE</button>
+          <button class="btn" id="btn-net-test" type="button" data-label>TEST_TURN</button>
+          <button class="btn" id="btn-net-defaults" type="button" data-label>DEFAULTS</button>
+          <button class="btn btn-accent" id="btn-net-save" type="button" data-label>SAVE</button>
         </div>
         <p class="settings-status" id="net-status" role="status"></p>
       </fieldset>
     </div>
     <footer class="modal-footer">
-      <button class="btn" id="btn-settings-close" type="button">CLOSE</button>
+      <button class="btn" id="btn-settings-close" type="button" data-label>CLOSE</button>
     </footer>
   </dialog>
 
   <!-- How to use -->
   <dialog id="help-dialog" class="modal modal-help" aria-labelledby="h-help">
     <header class="panel-header">
-      <h2 class="panel-title" id="h-help"><span class="tag">[ SYS ]</span> ~ HOW_TO_USE</h2>
+      <h2 class="panel-title" id="h-help"><span class="deco">[ SYS ] ~ </span><span data-label>HOW_TO_USE</span></h2>
     </header>
     <div class="panel-body help-body">
       <section>
-        <h3>01 // CONNECT</h3>
+        <h3 data-label>01 // CONNECT</h3>
         <ol>
-          <li><b>You:</b> press <kbd>GENERATE_PAYLOAD</kbd>. The OFFER is copied to your clipboard.
+          <li><b>You:</b> press <kbd data-label>GENERATE_PAYLOAD</kbd>. The OFFER is copied to your clipboard.
               Send it to your peer through any messenger.</li>
-          <li><b>Peer:</b> paste it into <kbd>REMOTE_PAYLOAD</kbd> and press <kbd>EXECUTE_CONNECT</kbd>.
+          <li><b>Peer:</b> paste it into <kbd data-label>REMOTE_PAYLOAD</kbd> and press <kbd data-label>EXECUTE_CONNECT</kbd>.
               Their ANSWER is copied; they send it back to you.</li>
-          <li><b>You:</b> paste the ANSWER into <kbd>REMOTE_PAYLOAD</kbd> and press <kbd>EXECUTE_CONNECT</kbd>.
-              The link opens and the KERNEL_LOG header shows <kbd>LINK: …</kbd>.</li>
+          <li><b>You:</b> paste the ANSWER into <kbd data-label>REMOTE_PAYLOAD</kbd> and press <kbd data-label>EXECUTE_CONNECT</kbd>.
+              The link opens and the <span data-label>KERNEL_LOG</span> header shows <kbd data-label>LINK: …</kbd>.</li>
         </ol>
         <p>Payloads are single-use. For a new link, generate new ones.</p>
-        <p>Streaming or sharing screenshots? <kbd>[ ⚙ ]</kbd> → PRIVACY → <kbd>HIDE_IP_AND_PAYLOAD</kbd> hides payloads and
+        <p>Streaming or sharing screenshots? <kbd data-label>[ ⚙ ]</kbd> → <span data-label>PRIVACY</span> → <kbd data-label>HIDE_IP_AND_PAYLOAD</kbd> hides payloads and
            IP addresses on screen. Click a hidden payload to copy it.</p>
       </section>
       <section>
-        <h3>02 // VERIFY</h3>
-        <p>Read the <kbd>VERIFY_CODE</kbd> aloud to each other. Same code: press <kbd>MATCH</kbd>.
-           Different code: press <kbd>MISMATCH</kbd>. Someone altered the payloads; reconnect over a channel you trust.</p>
+        <h3 data-label>02 // VERIFY</h3>
+        <p>Read the <kbd data-label>VERIFY_CODE</kbd> aloud to each other. Same code: press <kbd data-label>MATCH</kbd>.
+           Different code: press <kbd data-label>MISMATCH</kbd>. Someone altered the payloads; reconnect over a channel you trust.</p>
       </section>
       <section>
-        <h3>03 // TALK &amp; CHAT</h3>
-        <p>Pick your microphone in <kbd>MIC_SRC</kbd> and your speakers or headset in <kbd>AUDIO_OUT</kbd>. <kbd>TOGGLE_MIC</kbd> mutes you,
-           <kbd>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
+        <h3 data-label>03 // TALK &amp; CHAT</h3>
+        <p>Pick your microphone in <kbd data-label>MIC_SRC</kbd> and your speakers or headset in <kbd data-label>AUDIO_OUT</kbd>. <kbd data-label>TOGGLE_MIC</kbd> mutes you,
+           <kbd data-label>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
       </section>
       <section>
-        <h3>04 // SHARE SCREEN</h3>
-        <p><kbd>SHARE_SCR</kbd> → pick a screen or window. While sharing, <kbd>SWITCH</kbd> changes the source (e.g. browser → game) without stopping, and <kbd>STOP</kbd> ends it. <kbd>SHARE_SYSTEM_AUDIO</kbd> sends your PC's sound
-           (your peer never hears their own voice back). <kbd>TEXT/CODE</kbd> = sharp, <kbd>MOTION/GAMES</kbd> = smooth.
-           Watching: <kbd>SYS_VOL</kbd> (top right) sets the shared sound's volume, <kbd>[FULL]</kbd> for fullscreen, <kbd>[ PIP ]</kbd> for a floating window.</p>
+        <h3 data-label>04 // SHARE SCREEN</h3>
+        <p><kbd data-label>SHARE_SCR</kbd> → pick a screen or window. While sharing, <kbd data-label>SWITCH</kbd> changes the source (e.g. browser → game) without stopping, and <kbd data-label>STOP</kbd> ends it. <kbd data-label>SHARE_SYSTEM_AUDIO</kbd> sends your PC's sound
+           (your peer never hears their own voice back). <kbd data-label>TEXT/CODE</kbd> = sharp, <kbd data-label>MOTION/GAMES</kbd> = smooth.
+           Watching: <kbd data-label>SYS_VOL</kbd> (top right) sets the shared sound's volume, <kbd data-label>[FULL]</kbd> for fullscreen, <kbd data-label>[ PIP ]</kbd> for a floating window.</p>
       </section>
       <section>
-        <h3>05 // SEND FILES</h3>
-        <p>Press <kbd>[ + ]</kbd> next to SEND, or drop files onto the chat. Your peer must <kbd>ACCEPT</kbd>
-           each file. It is saved to <b>Downloads\CryptChat</b> (<kbd>OPEN_FOLDER</kbd> shows it). No size limit;
-           files go straight to disk over the same encrypted link. Either side can <kbd>CANCEL</kbd>.</p>
+        <h3 data-label>05 // SEND FILES</h3>
+        <p>Press <kbd data-label>[ + ]</kbd> next to <span data-label>SEND</span>, or drop files onto the chat. Your peer must <kbd data-label>ACCEPT</kbd>
+           each file. It is saved to <b>Downloads\CryptChat</b> (<kbd data-label>OPEN_FOLDER</kbd> shows it). No size limit;
+           files go straight to disk over the same encrypted link. Either side can <kbd data-label>CANCEL</kbd>.</p>
       </section>
       <section>
-        <h3>06 // NOTIFICATIONS</h3>
+        <h3 data-label>06 // NOTIFICATIONS</h3>
         <p>Messages, incoming files, a dropped link and system alerts play a sound, light up what changed until you
            look, and flash the taskbar button while CryptChat is in the background. Turn them off, set the volume or
-           try each sound in <kbd>[ ⚙ ]</kbd> → NOTIFICATIONS.</p>
+           try each sound in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>NOTIFICATIONS</span>.</p>
       </section>
       <section>
-        <h3>07 // TROUBLESHOOT</h3>
+        <h3 data-label>07 // APPEARANCE</h3>
+        <p><kbd data-label>[ ⚙ ]</kbd> → <span data-label>APPEARANCE:</span> switches between the terminal look and Stage, a calmer theme
+           with plain names. In Stage the shared screen appears only while your friend is sharing; you can hide it, or
+           open it in a floating window, and choose there what happens by itself.</p>
+      </section>
+      <section>
+        <h3 data-label>08 // TROUBLESHOOT</h3>
         <ul>
-          <li><b>NAT_CHECK</b> (next to GENERATE_PAYLOAD) tells you before connecting whether your network needs TURN.
+          <li><b data-label>NAT_CHECK</b> (next to <span data-label>GENERATE_PAYLOAD</span>) tells you before connecting whether your network needs TURN.
               Green: direct should work. Yellow: unclear, or TURN needed and set up. Red: set up TURN first.</li>
           <li><b>"ICE failed":</b> your networks cannot reach each other directly (e.g. mobile/CGNAT).
-              One of you needs a TURN relay: <kbd>[ ⚙ ]</kbd> → NETWORK.</li>
-          <li><b>HOLD_OPEN</b> (<kbd>[ ⚙ ]</kbd> → NETWORK): after you send your ANSWER, you stay reachable for this long
+              One of you needs a TURN relay: <kbd data-label>[ ⚙ ]</kbd> → <span data-label>NETWORK</span>.</li>
+          <li><b data-label>HOLD_OPEN</b> (<kbd data-label>[ ⚙ ]</kbd> → <span data-label>NETWORK</span>): after you send your ANSWER, you stay reachable for this long
               (default 2 min). The peer should inject it before then, or the link may need TURN.</li>
-          <li><b>RELAY_ONLY</b> hides your IP from the peer (needs TURN).</li>
-          <li><b>Reporting a bug?</b> <kbd>[ COPY_LOG ]</kbd> (KERNEL_LOG header) copies the log with IPs, hosts, payloads
+          <li><b data-label>RELAY_ONLY</b> hides your IP from the peer (needs TURN).</li>
+          <li><b>Reporting a bug?</b> <kbd data-label>[ COPY_LOG ]</kbd> (<span data-label>KERNEL_LOG</span> header) copies the log with IPs, hosts, payloads
               and names masked, ready to paste into a GitHub issue.</li>
           <li><b>"DTLS failed":</b> the payloads were altered or mixed up. Start over.</li>
         </ul>
@@ -346,29 +384,29 @@
     </div>
     <footer class="modal-footer">
       <span class="app-version" id="app-version"></span>
-      <button class="btn" id="btn-help-close" type="button">CLOSE</button>
+      <button class="btn" id="btn-help-close" type="button" data-label>CLOSE</button>
     </footer>
   </dialog>
 
   <!-- Screen/window picker -->
   <dialog id="source-dialog" class="modal modal-wide" aria-labelledby="h-source">
     <header class="panel-header">
-      <h2 class="panel-title" id="h-source"><span class="tag">[ SYS ]</span> ~ SELECT_SOURCE</h2>
-      <button class="btn btn-header" id="btn-source-refresh" type="button">[ REFRESH ]</button>
+      <h2 class="panel-title" id="h-source"><span class="deco">[ SYS ] ~ </span><span data-label>SELECT_SOURCE</span></h2>
+      <button class="btn btn-header" id="btn-source-refresh" type="button" data-label>[ REFRESH ]</button>
     </header>
     <div class="panel-body source-body">
       <div class="source-grid" id="source-grid" role="listbox" aria-label="Capture sources"></div>
       <div class="source-options">
-        <label class="check"><input type="checkbox" id="share-audio" checked> SHARE_SYSTEM_AUDIO</label>
+        <label class="check"><input type="checkbox" id="share-audio" checked> <span data-label>SHARE_SYSTEM_AUDIO</span></label>
         <span class="source-quality" role="radiogroup" aria-label="Quality">
-          <label class="check"><input type="radio" name="share-preset" value="detail" checked> TEXT/CODE</label>
-          <label class="check"><input type="radio" name="share-preset" value="motion"> MOTION/GAMES</label>
+          <label class="check"><input type="radio" name="share-preset" value="detail" checked> <span data-label>TEXT/CODE</span></label>
+          <label class="check"><input type="radio" name="share-preset" value="motion"> <span data-label>MOTION/GAMES</span></label>
         </span>
       </div>
     </div>
     <footer class="modal-footer">
-      <button class="btn" id="btn-source-cancel" type="button">CANCEL</button>
-      <button class="btn btn-accent" id="btn-source-start" type="button" data-sound="none" disabled>START_BROADCAST</button>
+      <button class="btn" id="btn-source-cancel" type="button" data-label>CANCEL</button>
+      <button class="btn btn-accent" id="btn-source-start" type="button" data-sound="none" disabled data-label>START_BROADCAST</button>
     </footer>
   </dialog>
 

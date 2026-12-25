@@ -11,3 +11,18 @@ export function appendToLog(container, line, maxLines) {
   while (container.childElementCount > maxLines) container.firstElementChild.remove();
   if (atBottom) container.scrollTop = container.scrollHeight;
 }
+
+/** Keeps a log at its newest line when its box changes size (window resized, STAGE layout change). */
+export function keepPinned(container) {
+  const size = () => container.offsetWidth + 'x' + container.offsetHeight;
+  let pinned = true;
+  let lastSize = size();
+  container.addEventListener('scroll', () => {
+    if (size() !== lastSize) return; // the resize moved it, not the user; the observer is next
+    pinned = container.scrollHeight - container.scrollTop - container.clientHeight < STICK_THRESHOLD_PX;
+  });
+  new ResizeObserver(() => {
+    lastSize = size();
+    if (pinned) container.scrollTop = container.scrollHeight;
+  }).observe(container);
+}

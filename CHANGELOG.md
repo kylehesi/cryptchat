@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.5**](#v025--tidy-repository) | 2026-10-29 | Internal working notes out of the repository |
+| [**v0.2.6**](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
+| [v0.2.5](#v025--tidy-repository) | 2026-10-29 | Internal working notes out of the repository |
 | [v0.2.4](#v024--release-polish) | 2026-10-29 | New README, MIT license, COPY_LOG, clearer errors, no mic at startup |
 | [v0.2.3](#v023--layout-polish) | 2026-10-18 | NAT_CHECK next to GENERATE_PAYLOAD, narrow left column again, larger minimum window |
 | [v0.2.2](#v022--direct-links-through-nats) | 2026-10-18 | NAT_CHECK, HOLD_OPEN for direct links between home NATs, bigger window |
@@ -14,6 +15,30 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.6 — Stage theme
+
+*2026-12-25*
+
+**Highlights**
+- A second theme, **STAGE**: soft dark grey, plain wording, chat bubbles. Choose it in
+  `[ ⚙ ]` → APPEARANCE. CryptChat still opens in the terminal theme by default.
+
+**Added**
+- APPEARANCE settings with THEME (TERMINAL or STAGE). The choice applies at once and is
+  remembered.
+- In STAGE the shared screen takes space only while the peer is sharing. The rest of the time the
+  chat and the people in the call are large. A setting decides what a new share does: show it in
+  the window, open it in a floating window, or only say that it started. Hide, Show here and Open
+  in window change it during the call.
+- In STAGE the connection panel shrinks to the code and Hang up once the link is verified.
+- HOW_TO_USE has a section on themes, and uses the names of the current theme.
+
+**Changed**
+- KERNEL_LOG and the chat stay at the newest line when their size changes, in both themes.
+- ARCHITECTURE.md matches the code again (file tree, diagram, module roles) and describes themes.
 
 ---
 

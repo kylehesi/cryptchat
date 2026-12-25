@@ -101,6 +101,12 @@
   height: 26px;
 }
 
+/* STAGE theme only (styles/stage.css) */
+.share-strip,
+.btn-hide {
+  display: none;
+}
+
 /* Inputs */
 .input,
 .payload,
@@ -467,34 +473,34 @@
 .panel.is-unseen-accent,
 .peer-card.is-unseen-accent {
   border-color: var(--accent);
-  box-shadow: 0 0 0 1px var(--accent), 0 0 16px rgba(0, 255, 0, 0.35);
+  box-shadow: 0 0 0 1px var(--accent), 0 0 16px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 
 .panel.is-unseen-warn,
 .peer-card.is-unseen-warn {
   border-color: var(--warn);
-  box-shadow: 0 0 0 1px var(--warn), 0 0 16px rgba(255, 204, 0, 0.3);
+  box-shadow: 0 0 0 1px var(--warn), 0 0 16px color-mix(in srgb, var(--warn) 30%, transparent);
 }
 
 .panel.is-unseen-danger,
 .peer-card.is-unseen-danger {
   border-color: var(--danger);
-  box-shadow: 0 0 0 1px var(--danger), 0 0 18px rgba(255, 51, 51, 0.4);
+  box-shadow: 0 0 0 1px var(--danger), 0 0 18px color-mix(in srgb, var(--danger) 40%, transparent);
 }
 
 .chat-line.is-unseen,
 .log-line.is-unseen {
-  background: rgba(0, 255, 0, 0.08);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--accent);
 }
 
 .log-line.is-unseen-warn {
-  background: rgba(255, 204, 0, 0.08);
+  background: color-mix(in srgb, var(--warn) 8%, transparent);
   box-shadow: inset 2px 0 0 var(--warn);
 }
 
 .log-line.is-unseen-danger {
-  background: rgba(255, 51, 51, 0.1);
+  background: color-mix(in srgb, var(--danger) 10%, transparent);
   box-shadow: inset 2px 0 0 var(--danger);
 }
 
