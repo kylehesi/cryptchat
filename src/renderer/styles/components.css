@@ -283,6 +283,11 @@
   color: var(--danger);
 }
 
+/* Push-to-talk, key not held */
+.peer-status .icon.is-standby {
+  opacity: 0.4;
+}
+
 .peer-card.is-speaking .avatar {
   box-shadow: 0 0 0 2px var(--accent);
 }
@@ -435,11 +440,142 @@
   color: var(--accent);
 }
 
-/* Settings */
+/* Settings: tabs on the left, one scrolling panel on the right. Fixed height, so changing the tab
+   does not move the window's edges. */
+.modal.modal-settings {
+  width: 680px;
+  height: 560px;
+}
+
+.settings-main {
+  display: grid;
+  flex: 1 1 auto;
+  grid-template-columns: 158px minmax(0, 1fr);
+  min-height: 0;
+}
+
+.settings-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 0 14px 14px;
+  overflow-y: auto;
+  border-right: 1px solid var(--border);
+}
+
+.settings-tab {
+  padding: 8px 10px;
+  overflow: hidden;
+  background: transparent;
+  border: 0;
+  border-right: 2px solid transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  font: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-tab:hover {
+  color: var(--text);
+}
+
+.settings-tab[aria-selected='true'] {
+  background: var(--bg-btn);
+  border-right-color: var(--accent);
+  color: var(--accent);
+}
+
+.settings-tab:focus-visible {
+  outline: 1px solid var(--accent);
+  outline-offset: -1px;
+}
+
 .settings-body {
+  min-height: 0;
+  padding: 14px 16px;
+  overflow-y: auto;
+}
+
+.settings-panel {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+/* The only group in its tab: the tab already names it. */
+.settings-group.settings-group-only {
+  padding: 0;
+  border: 0;
+}
+
+.settings-group-only > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.settings-note {
+  margin: 0;
+  color: var(--text-dim);
+}
+
+.settings-note.is-warn {
+  color: var(--warn);
+}
+
+.hotkey-list {
+  margin: 6px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border);
+  list-style: none;
+}
+
+.hotkey {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.hotkey-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hotkey-text b {
+  font-weight: 700;
+}
+
+.hotkey-hint {
+  color: var(--text-dim);
+}
+
+.hotkey-key {
+  flex: 0 0 178px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.hotkey-clear:disabled {
+  opacity: 0.4;
+}
+
+.hotkey-key.is-empty {
+  color: var(--text-dim);
+}
+
+.hotkey-key.is-recording,
+.hotkey-key.is-recording:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .settings-group {
@@ -1080,7 +1216,8 @@
   text-overflow: ellipsis;
 }
 
-#contacts-status:empty {
+#contacts-status:empty,
+#hotkeys-status:empty {
   display: none;
 }
 

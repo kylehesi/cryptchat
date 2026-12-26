@@ -1,5 +1,5 @@
 @echo off
-rem CryptChat launcher: installs dependencies on first run, then starts the app.
+rem CryptChat launcher: installs dependencies when some are missing, then starts the app.
 cd /d "%~dp0"
 
 where node >nul 2>nul
@@ -9,8 +9,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "node_modules\electron" (
-  echo [SYS] First run: installing dependencies...
+set "CC_READY=1"
+if not exist "node_modules\electron" set "CC_READY="
+if not exist "node_modules\koffi" set "CC_READY="
+if not defined CC_READY (
+  echo [SYS] Installing dependencies...
   call npm install
   if errorlevel 1 (
     echo [ERR] npm install failed.

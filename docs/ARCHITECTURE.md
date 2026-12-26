@@ -1,6 +1,6 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.9.** Voice and video calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.10.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
@@ -40,6 +40,7 @@ What we promise, and what we do **not** promise. This goes into the README verba
 │ contacts.js        safeStorage-encrypted contact keys, code sealing  │
 │ cloudflare-turn.js Cloudflare TURN key → short-lived ICE credentials │
 │ file-receive.js    incoming files streamed to Downloads\CryptChat    │
+│ hotkeys.js         state of the hotkeys' keys, also in other programs│
 │ window-state.js    window size/position, remembered per profile      │
 └──────────────▲───────────────────────────────────────────────────────┘
                │ IPC (ipcMain.handle / ipcRenderer.invoke)
@@ -87,6 +88,7 @@ cryptchat/
 │  │  ├─ cloudflare-turn.js     Cloudflare TURN key → short-lived ICE credentials
 │  │  ├─ file-receive.js        writes incoming files (.part, safe names, MOTW, friendlyFsError)
 │  │  ├─ contacts.js            saved contacts: encrypted keys, sealing and opening codes
+│  │  ├─ hotkeys.js             "key N is down / up" for the hotkeys, via koffi (13.1)
 │  │  ├─ secure-store.js        network settings: validation + safeStorage (DPAPI) encryption
 │  │  └─ window-state.js        window size/position, remembered per profile
 │  ├─ preload/
@@ -128,6 +130,10 @@ cryptchat/
 │        │  ├─ budget.js        camera: quick step down when the link collapses
 │        │  ├─ sounds.js        notification sounds synthesized with Web Audio
 │        │  └─ device-errors.js mic/speaker/capture errors as readable text
+│        ├─ input/
+│        │  ├─ hotkeys.js       the hotkeys that are set, press / release events
+│        │  ├─ hotkey-matcher.js  key events → hotkey events (pure logic)
+│        │  └─ keys.js          key names and key sets
 │        ├─ chat/
 │        │  └─ chat.js          alias, message protocol, sanitizing
 │        ├─ transfer/
@@ -157,6 +163,9 @@ cryptchat/
 │           ├─ notifications.js      which event plays which sound, what lights up
 │           ├─ attention.js          "look here" glow, taskbar flash
 │           ├─ network-settings-panel.js  Settings → NETWORK
+│           ├─ settings-tabs.js      tabs of the settings dialog
+│           ├─ hotkeys-panel.js      Settings → HOTKEYS, what each hotkey does
+│           ├─ panic.js              PANIC_KEY: hide the window, everything off
 │           ├─ audio-settings.js     Settings → AUDIO_DSP checkboxes
 │           └─ dialog.js             <dialog> open/close helper
 ├─ test/
@@ -359,6 +368,9 @@ CC2.<base64url( iv | AES-256-GCM( kind, [offer tag], fingerprint, ufrag + pwd, a
   Each processing option can be toggled in settings (AUDIO_DSP). The mic is sent mono and
   voice-tuned; stereo and a higher bitrate apply only to system audio (see below).
 - Toggle mic = `track.enabled = false`. The track keeps running, so unmuting is instant.
+- Push-to-talk (`Voice.talkMode = 'push'`) is a second gate behind mute: `transmitting` = not muted and
+  the key is held, plus RELEASE_DELAY so the last syllable is not cut off. The `state` message carries
+  mute only, so the peer does not see the mic icon flicker with every press.
 - Device hot-swap via `devicechange` + `replaceTrack`.
 - Captured only during a call, never at startup. Chromium normally hides device names until
   capture is allowed, but our permission check handler already grants `media` to our own
@@ -612,3 +624,26 @@ The default TERMINAL theme has the same 4-panel layout as the original:
   KERNEL_LOG shows them, COPY_LOG writes `[hidden]`. Marking beats pattern matching here: a
   one-letter alias would otherwise blank every matching letter. The newest lines are kept if
   the log is over the 64 KiB clipboard limit.
+
+### 13.1 Hotkeys
+
+Settings → HOTKEYS: push-to-talk, mic, deafen, camera, panic key. None is set by default.
+
+- **Why not `globalShortcut`:** it reports presses but no releases (push-to-talk needs them), and it
+  takes the key away from every other program.
+- **Instead** the main process polls `GetAsyncKeyState` every 15 ms (`src/main/hotkeys.js`), only for the
+  keys that are part of a hotkey. No keyboard hook, no other key is read, nothing is stored, and with
+  no hotkeys there is no timer. Other programs still receive the key. Mouse side buttons work too.
+- **koffi** makes that one Windows call. It is the only runtime dependency. If it is missing or
+  blocked (Smart App Control), hotkeys use the window's own key events and work only while CryptChat
+  is in front; Settings says so.
+- The page gets `{ vk, down }` and decides what it means (`input/hotkey-matcher.js`): extra keys do not
+  matter, so push-to-talk works while running with W and Shift, and the longer hotkey wins (Ctrl+M
+  never fires M).
+- A hotkey that would write text waits while a text field in CryptChat has the focus.
+- Push-to-talk cannot be on without a key, and removing its key mutes the mic instead of opening it.
+- Windows may not report keys while a program that runs as administrator is in front, unless
+  CryptChat runs as administrator too.
+- **PANIC_KEY** (`ui/panic.js`) hides the window, deafens, stops the camera and the share, closes PiP and
+  silences notifications; the call stays up. The same key, or starting CryptChat again, brings the
+  window back, still deafened.

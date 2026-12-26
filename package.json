@@ -1,7 +1,7 @@
 {
   "name": "cryptchat",
   "productName": "CryptChat",
-  "version": "0.2.9",
+  "version": "0.2.10",
   "description": "Peer-to-peer voice, screen sharing, file transfer and chat for Windows. No accounts, no backend.",
   "author": "kylehesi",
   "homepage": "https://github.com/kylehesi/cryptchat",
@@ -27,5 +27,8 @@
   "devDependencies": {
     "electron": "^44.7.0",
     "electron-builder": "^26.15.3"
+  },
+  "dependencies": {
+    "koffi": "^3.5.1"
   }
 }

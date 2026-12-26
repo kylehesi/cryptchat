@@ -15,6 +15,10 @@ files:
   - package.json
   - LICENSE
 asar: true
+# koffi (hotkeys while another program is in front) is the only runtime dependency. Its compiled part
+# cannot be loaded from inside the archive.
+asarUnpack:
+  - "**/*.node"
 
 win:
   target:

@@ -8,6 +8,7 @@ const { registerContacts } = require('./contacts');
 const { registerSecureStore } = require('./secure-store');
 const { registerCloudflareTurn } = require('./cloudflare-turn');
 const { registerFileReceive } = require('./file-receive');
+const { registerHotkeys } = require('./hotkeys');
 const windowState = require('./window-state');
 
 // The renderer is served from a custom, privileged "app://" scheme instead of file://.
@@ -112,6 +113,21 @@ function registerIpc() {
     );
   });
 
+  // PANIC_KEY (ui/panic.js): out of sight at once, and back.
+  ipcMain.handle('window:hide', (event, keepInTaskbar) => {
+    if (!isOwnOrigin(event.senderFrame?.url)) return;
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (keepInTaskbar) win?.minimize();
+    else win?.hide();
+  });
+  ipcMain.handle('window:show', (event) => {
+    if (!isOwnOrigin(event.senderFrame?.url)) return;
+    const win = BrowserWindow.fromWebContents(event.sender);
+    if (win?.isMinimized()) win.restore();
+    win?.show();
+    win?.focus();
+  });
+
   // Notifications: flash the taskbar button while the window is in the background.
   const flashing = new WeakSet();
   ipcMain.handle('window:flash', (event) => {
@@ -197,6 +213,7 @@ app.whenReady().then(() => {
   registerContacts({ isOwnOrigin });
   registerCloudflareTurn({ isOwnOrigin });
   registerFileReceive({ isOwnOrigin });
+  registerHotkeys({ isOwnOrigin });
   mainWindow = createMainWindow();
 });
 

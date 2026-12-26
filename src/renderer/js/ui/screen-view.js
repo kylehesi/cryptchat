@@ -10,7 +10,7 @@
 import { log } from '../core/logger.js';
 import { formatKbps } from './screen-panel.js';
 
-export function mountScreenView({ screenShare, chat, theme, els }) {
+export function mountScreenView({ screenShare, chat, theme, panic, els }) {
   const { video, remoteStrip, remoteText, showButton, windowButton, hideButton, localStrip, localText, localStats } = els;
 
   let sharing = false;
@@ -72,7 +72,7 @@ export function mountScreenView({ screenShare, chat, theme, els }) {
     if (video.readyState < HTMLMediaElement.HAVE_METADATA) {
       await new Promise((resolve) => video.addEventListener('loadedmetadata', resolve, { once: true }));
     }
-    if (!sharing) return; // ended while we waited
+    if (!sharing || panic.active) return; // ended while we waited, or nothing may show up now
     const opened = await window.cc.window.openPip().catch(() => false);
     if (!opened && sharing) log.warn('Could not open the shared screen in its own window. Use Show here instead.');
   }

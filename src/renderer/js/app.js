@@ -1,5 +1,6 @@
 import { Chat } from './chat/chat.js';
 import { log } from './core/logger.js';
+import { Hotkeys } from './input/hotkeys.js';
 import { Camera } from './media/camera.js';
 import { Microphone } from './media/microphone.js';
 import { SoundBoard } from './media/sounds.js';
@@ -19,13 +20,16 @@ import { mountChatPanel } from './ui/chat-panel.js';
 import { mountConnectionPanel } from './ui/connection-panel.js';
 import { mountContactsPanel } from './ui/contacts-panel.js';
 import { mountCopyLog } from './ui/copy-log-button.js';
+import { mountHotkeys } from './ui/hotkeys-panel.js';
 import { mountLinkStatus } from './ui/link-status.js';
 import { mountLogPanel } from './ui/log-panel.js';
+import { Panic } from './ui/panic.js';
 import { Privacy } from './ui/privacy.js';
 import { mountNatCheck } from './ui/nat-check-button.js';
 import { mountNetworkSettings } from './ui/network-settings-panel.js';
 import { mountScreenPanel } from './ui/screen-panel.js';
 import { mountScreenView } from './ui/screen-view.js';
+import { mountSettingsTabs } from './ui/settings-tabs.js';
 import { mountAppearanceSettings, Theme } from './ui/theme.js';
 import { mountTransferPanel } from './ui/transfer-panel.js';
 import { Attention } from './ui/attention.js';
@@ -58,6 +62,7 @@ mountDialog({
   openButton: $('btn-settings'),
   closeButton: $('btn-settings-close'),
 });
+mountSettingsTabs({ list: $('settings-tabs'), body: $('settings-body') });
 
 mountDialog({
   dialog: $('help-dialog'),
@@ -78,6 +83,8 @@ const verification = new Verification(connection);
 const transfers = new FileTransfers(connection);
 const chat = new Chat(connection);
 const contacts = new Contacts({ connection, verification, chat });
+const hotkeys = new Hotkeys();
+const panic = new Panic({ hotkeys, voice, camera, screenShare, sounds, attention });
 
 mountDialog({
   dialog: $('contacts-dialog'),
@@ -167,6 +174,23 @@ mountAvPanel({
 
 mountAudioSettings({ microphone, container: $('audio-settings') });
 
+mountHotkeys({
+  hotkeys,
+  voice,
+  panic,
+  els: {
+    dialog: $('settings-dialog'),
+    container: $('hotkey-settings'),
+    modeSelect: $('talk-mode'),
+    delayRow: $('release-delay-row'),
+    delaySelect: $('release-delay'),
+    globalNote: $('hotkeys-global'),
+    localNote: $('hotkeys-local'),
+    status: $('hotkeys-status'),
+    cameraButton: $('btn-camera'),
+  },
+});
+
 mountNatCheck({ networkSettings, button: $('btn-nat-check') });
 
 mountNetworkSettings({
@@ -232,6 +256,7 @@ mountScreenView({
   screenShare,
   chat,
   theme,
+  panic,
   els: {
     video: $('remote-video'),
     remoteStrip: $('remote-strip'),
@@ -272,7 +297,7 @@ mountNotifications({
 window.addEventListener('beforeunload', () => connection.terminate());
 
 // Development only (never in a packaged build): poke at the live objects from DevTools (F12).
-if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, contacts, transfers, speakers, sounds, attention, privacy, theme };
+if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, contacts, transfers, speakers, sounds, attention, privacy, theme, hotkeys, panic };
 
 const { electron, chrome } = window.cc.versions;
 log.info(`--- SYSTEM BOOT --- CryptChat v${window.cc.version}`);

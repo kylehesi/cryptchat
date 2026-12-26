@@ -145,6 +145,7 @@
     color: var(--text-dim);
   }
 
+  .hotkey .btn-header,
   .settings-row .btn-header {
     background: var(--bg-btn);
     color: var(--text);
@@ -822,6 +823,23 @@
 
   .settings-group {
     border-radius: var(--radius);
+  }
+
+  .settings-tabs {
+    padding: 14px;
+  }
+
+  .settings-tab {
+    border-right: 0;
+    border-radius: var(--radius);
+  }
+
+  .settings-tab[aria-selected='true'] {
+    color: var(--text);
+  }
+
+  .hotkey-text b {
+    font-weight: 600;
   }
 
   .source-item {

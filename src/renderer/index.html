@@ -226,12 +226,22 @@
   </main>
 
   <!-- Settings modal -->
-  <dialog id="settings-dialog" class="modal" aria-labelledby="h-settings">
+  <dialog id="settings-dialog" class="modal modal-settings" aria-labelledby="h-settings">
     <header class="panel-header">
       <h2 class="panel-title" id="h-settings"><span class="deco">[ SYS ] ~ </span><span data-label>SYSTEM_CONFIG</span></h2>
     </header>
-    <div class="panel-body settings-body">
-      <fieldset class="settings-group" id="appearance-settings">
+    <div class="settings-main">
+      <div class="settings-tabs" id="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings">
+        <button class="settings-tab" id="tab-appearance" type="button" role="tab" aria-controls="settings-appearance" data-label>APPEARANCE</button>
+        <button class="settings-tab" id="tab-media" type="button" role="tab" aria-controls="settings-media" data-label>VOICE_VIDEO</button>
+        <button class="settings-tab" id="tab-hotkeys" type="button" role="tab" aria-controls="settings-hotkeys" data-label>HOTKEYS</button>
+        <button class="settings-tab" id="tab-notifications" type="button" role="tab" aria-controls="settings-notifications" data-label>NOTIFICATIONS</button>
+        <button class="settings-tab" id="tab-privacy" type="button" role="tab" aria-controls="settings-privacy" data-label>PRIVACY</button>
+        <button class="settings-tab" id="tab-network" type="button" role="tab" aria-controls="settings-network" data-label>NETWORK</button>
+      </div>
+      <div class="settings-body" id="settings-body">
+      <div class="settings-panel" id="settings-appearance" role="tabpanel" aria-labelledby="tab-appearance">
+      <fieldset class="settings-group settings-group-only" id="appearance-settings">
         <legend class="field-label" data-label>APPEARANCE:</legend>
         <label class="field-label" for="theme-select" data-label>THEME:</label>
         <select id="theme-select" class="select">
@@ -247,6 +257,8 @@
           </select>
         </div>
       </fieldset>
+      </div>
+      <div class="settings-panel" id="settings-media" role="tabpanel" aria-labelledby="tab-media">
       <fieldset class="settings-group" id="audio-settings">
         <legend class="field-label" data-label>AUDIO_DSP:</legend>
         <label class="check"><input type="checkbox" data-key="echoCancellation"> <span data-label>ECHO_CANCELLATION</span></label>
@@ -277,11 +289,58 @@
           <option value="H264">H264 (hardware, blurs small text)</option>
         </select>
       </fieldset>
-      <fieldset class="settings-group" id="privacy-settings">
-        <legend class="field-label" data-label>PRIVACY:</legend>
-        <label class="check"><input type="checkbox" id="hide-sensitive"> <span data-label>HIDE_IP_AND_PAYLOAD (for streaming; click a payload to copy it)</span></label>
+      </div>
+      <div class="settings-panel" id="settings-hotkeys" role="tabpanel" aria-labelledby="tab-hotkeys">
+      <fieldset class="settings-group settings-group-only" id="hotkey-settings">
+        <legend class="field-label" data-label>HOTKEYS</legend>
+        <label class="field-label" for="talk-mode" data-label>TALK_MODE:</label>
+        <select id="talk-mode" class="select">
+          <option value="open" data-label>OPEN_MIC (always on, unless muted)</option>
+          <option value="push" data-label>PUSH_TO_TALK (only while you hold the key)</option>
+        </select>
+        <div class="stack" id="release-delay-row" hidden>
+          <label class="field-label" for="release-delay" data-label>RELEASE_DELAY (the mic stays open this long after you let go):</label>
+          <select id="release-delay" class="select">
+            <option value="0" data-label>OFF</option>
+            <option value="200">0.2 s (default)</option>
+            <option value="500">0.5 s</option>
+            <option value="1000">1 s</option>
+          </select>
+        </div>
+        <p class="settings-status" id="hotkeys-status" role="status"></p>
+        <ul class="hotkey-list">
+          <li class="hotkey" data-hotkey="talk">
+            <span class="hotkey-text"><b data-label>PUSH_TO_TALK</b><span class="hotkey-hint">Hold to speak, with the mode above</span></span>
+            <button class="btn btn-header hotkey-key" type="button" data-sound="none" aria-label="Set the key for hold to speak, with the mode above"></button>
+            <button class="btn btn-header hotkey-clear" type="button" aria-label="Remove this hotkey" data-label>[×]</button>
+          </li>
+          <li class="hotkey" data-hotkey="mic">
+            <span class="hotkey-text"><b data-label>TOGGLE_MIC</b><span class="hotkey-hint">Microphone on or off</span></span>
+            <button class="btn btn-header hotkey-key" type="button" data-sound="none" aria-label="Set the key for microphone on or off"></button>
+            <button class="btn btn-header hotkey-clear" type="button" aria-label="Remove this hotkey" data-label>[×]</button>
+          </li>
+          <li class="hotkey" data-hotkey="deafen">
+            <span class="hotkey-text"><b data-label>DEAFEN</b><span class="hotkey-hint">All sound and your microphone off</span></span>
+            <button class="btn btn-header hotkey-key" type="button" data-sound="none" aria-label="Set the key for all sound and your microphone off"></button>
+            <button class="btn btn-header hotkey-clear" type="button" aria-label="Remove this hotkey" data-label>[×]</button>
+          </li>
+          <li class="hotkey" data-hotkey="camera">
+            <span class="hotkey-text"><b data-label>TOGGLE_CAM</b><span class="hotkey-hint">Camera on or off, during a call</span></span>
+            <button class="btn btn-header hotkey-key" type="button" data-sound="none" aria-label="Set the key for camera on or off, during a call"></button>
+            <button class="btn btn-header hotkey-clear" type="button" aria-label="Remove this hotkey" data-label>[×]</button>
+          </li>
+          <li class="hotkey" data-hotkey="panic">
+            <span class="hotkey-text"><b data-label>PANIC_KEY</b><span class="hotkey-hint">Hide the window; sound, mic, camera and share off. Again: window back</span></span>
+            <button class="btn btn-header hotkey-key" type="button" data-sound="none" aria-label="Set the key for hide the window; sound, mic, camera and share off. again: window back"></button>
+            <button class="btn btn-header hotkey-clear" type="button" aria-label="Remove this hotkey" data-label>[×]</button>
+          </li>
+        </ul>
+        <p class="settings-note" id="hotkeys-global">They work while you are in a game or another program too, and that program still gets the key. CryptChat checks only the keys set here, no others.</p>
+        <p class="settings-note is-warn" id="hotkeys-local" hidden>On this PC they work only while the CryptChat window is in front: the part that watches keys in other programs could not start.</p>
       </fieldset>
-      <fieldset class="settings-group" id="notify-settings">
+      </div>
+      <div class="settings-panel" id="settings-notifications" role="tabpanel" aria-labelledby="tab-notifications">
+      <fieldset class="settings-group settings-group-only" id="notify-settings">
         <legend class="field-label" data-label>NOTIFICATIONS:</legend>
         <label class="check"><input type="checkbox" data-key="eventsEnabled"> <span data-label>EVENT_SOUNDS (messages, link down, system alerts)</span></label>
         <label class="check"><input type="checkbox" data-key="uiEnabled"> <span data-label>UI_SOUNDS (buttons, mic/deafen, screen share)</span></label>
@@ -298,7 +357,15 @@
           <button class="btn btn-header" type="button" data-sound="none" data-test-sound="ui:on" data-label>TEST_UI</button>
         </div>
       </fieldset>
-      <fieldset class="settings-group" id="network-settings">
+      </div>
+      <div class="settings-panel" id="settings-privacy" role="tabpanel" aria-labelledby="tab-privacy">
+      <fieldset class="settings-group settings-group-only" id="privacy-settings">
+        <legend class="field-label" data-label>PRIVACY:</legend>
+        <label class="check"><input type="checkbox" id="hide-sensitive"> <span data-label>HIDE_IP_AND_PAYLOAD (for streaming; click a payload to copy it)</span></label>
+      </fieldset>
+      </div>
+      <div class="settings-panel" id="settings-network" role="tabpanel" aria-labelledby="tab-network">
+      <fieldset class="settings-group settings-group-only" id="network-settings">
         <legend class="field-label" data-label>NETWORK:</legend>
         <label class="field-label" for="net-stun" data-label>STUN_SERVERS (one per line):</label>
         <textarea id="net-stun" class="payload payload-short" spellcheck="false"></textarea>
@@ -335,6 +402,8 @@
         </div>
         <p class="settings-status" id="net-status" role="status"></p>
       </fieldset>
+      </div>
+      </div>
     </div>
     <footer class="modal-footer">
       <button class="btn" id="btn-settings-close" type="button" data-label>CLOSE</button>
@@ -389,7 +458,10 @@
         <p>Pick your microphone in <kbd data-label>MIC_SRC</kbd> and your speakers or headset in <kbd data-label>AUDIO_OUT</kbd>. <kbd data-label>TOGGLE_MIC</kbd> mutes you,
            <kbd data-label>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
         <p><kbd data-label>TOGGLE_CAM</kbd> turns your camera on and off. It is off until you press it, in every call. You see yourself mirrored; your
-           peer does not. Double-click your peer's picture for fullscreen. Pick the camera and its quality in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>CAMERA:</span></p>
+           peer does not. Double-click your peer's picture for fullscreen. Pick the camera and its quality in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>VOICE_VIDEO</span>.</p>
+        <p>Set keys for push-to-talk, mute, deafen and the camera in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>HOTKEYS</span>. They work while you play, too.
+           <kbd data-label>PANIC_KEY</kbd> hides the window and turns everything off; press it again to bring the window back.
+           A hotkey that is a plain letter waits while you type in CryptChat.</p>
       </section>
       <section>
         <h3 data-label>04 // SHARE SCREEN</h3>

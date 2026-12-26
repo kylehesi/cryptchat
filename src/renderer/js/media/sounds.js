@@ -18,6 +18,8 @@ export class SoundBoard {
   volume = 0.6;
   eventsEnabled = true;
   uiEnabled = true;
+  /** PANIC_KEY: not a sound until the user is back. */
+  silenced = false;
   /** Last played sounds, newest last: [{ name, variant, at }] (for tests and debugging). */
   history = [];
 
@@ -51,6 +53,7 @@ export class SoundBoard {
 
   /** Plays right away, ignoring the enabled flags (used by the TEST buttons too). */
   play(name, variant = '') {
+    if (this.silenced) return;
     const ctx = this.#ensureContext();
     if (!ctx || this.volume <= 0) return;
     if (ctx.state === 'suspended') ctx.resume();

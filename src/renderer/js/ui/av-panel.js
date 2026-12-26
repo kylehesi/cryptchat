@@ -32,6 +32,13 @@ export function mountAvPanel({ voice, microphone, speakers, connection, micSelec
     renderCard(localCard, detail);
   });
 
+  // Push-to-talk: the mic on our card is dim until the key is held.
+  const renderStandby = () => {
+    localCard.querySelector('[data-role="mic"]').classList.toggle('is-standby', voice.micOn && !voice.transmitting);
+  };
+  voice.addEventListener('transmitting', renderStandby);
+  voice.addEventListener('talk-mode', renderStandby);
+
   voice.addEventListener('remote-state', ({ detail }) => renderCard(remoteCard, detail));
 
   voice.addEventListener('speaking', ({ detail }) => {
@@ -41,6 +48,7 @@ export function mountAvPanel({ voice, microphone, speakers, connection, micSelec
 
   renderCard(localCard, { micOn: voice.micOn, deafened: voice.deafened });
   renderCard(remoteCard, null);
+  renderStandby();
 }
 
 /**

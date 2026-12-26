@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.9**](#v029--new-logo) | 2026-12-25 | New logo: a skull with a gaming headset |
+| [**v0.2.10**](#v0210--hotkeys) | 2026-12-26 | Hotkeys with push-to-talk and a panic key, settings in tabs |
+| [v0.2.9](#v029--new-logo) | 2026-12-25 | New logo: a skull with a gaming headset |
 | [v0.2.8](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
 | [v0.2.7](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
 | [v0.2.6](#v026--stage-theme) | 2026-12-25 | STAGE: a second, calmer theme, chosen in Settings |
@@ -18,6 +19,32 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.10 — Hotkeys
+
+*2026-12-26*
+
+**Highlights**
+- **Hotkeys** that work while you are in a game or another program: push-to-talk, mic, deafen,
+  camera and a panic key. Set them in `[ ⚙ ]` → HOTKEYS, with the keyboard or the mouse side buttons.
+- **Settings have tabs** now.
+
+**Added**
+- TALK_MODE: open mic, or push-to-talk with a RELEASE_DELAY so the end of a sentence is not cut off.
+- PANIC_KEY hides the window and turns off sound, mic, camera and screen share. The call stays up.
+  The same key brings the window back.
+- No hotkey is set by default. CryptChat asks Windows only about the keys you set, and other programs
+  still receive them.
+
+**Changed**
+- CryptChat has its first runtime dependency, koffi, to read the state of those keys. Without it
+  hotkeys work only while the CryptChat window is in front.
+- `start.cmd` installs dependencies whenever some are missing, not only on the first run.
+
+**Compatibility**
+- Calls with v0.2.9 and older still work.
 
 ---
 

@@ -34,6 +34,7 @@ encryption, and a code to read aloud that proves nobody is listening in.
   <tr><td width="31%"><b>Contacts without a server</b></td><td>Verify a friend once and save them. After that a call takes one short line each way instead of a long code, and there is nothing to read aloud.</td></tr>
   <tr><td width="31%"><b>Files of any size</b></td><td>Streamed straight to disk once you accept, never overwriting anything, and marked as downloaded from the internet.</td></tr>
   <tr><td width="31%"><b>Tells you what your network needs</b></td><td>NAT_CHECK says before you start whether you need a TURN relay. HOLD_OPEN keeps a direct link possible while your friend pastes the code. RELAY_ONLY hides your IP address.</td></tr>
+  <tr><td width="31%"><b>Hotkeys that work in games</b></td><td>Push-to-talk, mute, deafen, camera, and a panic key that hides the window and turns everything off. Keyboard or mouse side buttons, while any program is in front.</td></tr>
   <tr><td width="31%"><b>Safe to stream</b></td><td>One switch hides IP addresses and codes on screen. COPY_LOG copies a bug report with personal details masked.</td></tr>
 </table>
 
@@ -71,6 +72,8 @@ it says TURN, add a Cloudflare TURN key or your own server under **[ ⚙ ] → N
 - Files are saved only after you accept them, into `Downloads\CryptChat`, marked as downloaded
   from the internet.
 - Settings, TURN secrets and contact keys included, are encrypted on disk with Windows DPAPI.
+- Hotkeys: CryptChat asks Windows only about the keys you set, never about any other key. With no
+  hotkeys set it asks about none.
 - CryptChat is **not** an anonymity tool.
 
 Details in [ARCHITECTURE.md](docs/ARCHITECTURE.md). Found a vulnerability? See [SECURITY.md](SECURITY.md).

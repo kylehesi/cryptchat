@@ -37,7 +37,19 @@ contextBridge.exposeInMainWorld('cc', {
     /** Short-lived Cloudflare TURN credentials. @returns {Promise<{ ok: boolean, iceServers?: RTCIceServer[], error?: string }>} */
     cloudflare: (keyId, apiToken) => ipcRenderer.invoke('turn:cloudflare', keyId, apiToken),
   },
+  hotkeys: {
+    /** Reports these keys (virtual-key codes, nothing else) even while another program is in front.
+     *  @returns {Promise<boolean>} false: not possible here, use the window's own key events */
+    watch: (keys) => ipcRenderer.invoke('hotkeys:watch', keys),
+    /** @param {(change: { vk: number, down: boolean }) => void} callback */
+    onKey: (callback) => {
+      ipcRenderer.on('hotkeys:key', (event, { vk, down }) => callback({ vk, down }));
+    },
+  },
   window: {
+    /** Hides the window, taskbar button included (unless keepInTaskbar). */
+    hide: ({ keepInTaskbar = false } = {}) => ipcRenderer.invoke('window:hide', keepInTaskbar === true),
+    show: () => ipcRenderer.invoke('window:show'),
     /** Flashes the taskbar button until the window is focused (no-op if it already is). */
     flash: () => ipcRenderer.invoke('window:flash'),
     /** Opens the peer's shared screen as a floating window without a click. @returns {Promise<boolean>} */

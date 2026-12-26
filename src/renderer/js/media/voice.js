@@ -4,16 +4,25 @@
 // Mute/deafen follow Discord semantics: deafen also mutes the mic; undeafen restores the mic
 // to what it was before; unmuting while deafened undeafens.
 //
+// Push-to-talk is a second gate behind mute: the mic sends only while the key is held (plus a short
+// delay, so the last syllable is not cut off). The peer sees "mic on" all the time, not every press.
+//
 // Events (CustomEvent.detail):
 //   'local-state'   { micOn, deafened }
 //   'remote-state'  { micOn, deafened } | null (no peer)
 //   'speaking'      { who: 'local' | 'remote', speaking }
+//   'transmitting'  { transmitting }          the mic opened or closed, for whatever reason
+//   'talk-mode'     { mode }
 
 import { log } from '../core/logger.js';
 import { describeMicError } from './device-errors.js';
 import { clampVolume, loadVolume, saveVolume } from './volume.js';
 
 const VOLUME_KEY = 'cc.volume.voice';
+const TALK_KEY = 'cc.talk';
+const TALK_MODES = ['open', 'push'];
+export const RELEASE_DELAYS = [0, 200, 500, 1000]; // ms
+const DEFAULT_RELEASE_DELAY = 200;
 
 export class Voice extends EventTarget {
   micMuted = false;
@@ -22,7 +31,13 @@ export class Voice extends EventTarget {
   remoteState = null;
   /** The peer's voice volume, 0–1 (independent of DEAFEN). Remembered on this PC. */
   volume = loadVolume(VOLUME_KEY);
+  /** 'open' = the mic is on unless muted, 'push' = only while the push-to-talk key is held. */
+  talkMode = 'open';
+  /** Push-to-talk: how long the mic stays open after the key is released (ms). */
+  releaseDelay = DEFAULT_RELEASE_DELAY;
 
+  #talking = false;
+  #releaseTimer = null;
   #session = null;
   #mutedBeforeDeafen = false;
   #playback = new Audio();
@@ -40,6 +55,9 @@ export class Voice extends EventTarget {
     this.connection = connection;
     this.microphone = microphone;
     this.activity = activity;
+    const talk = loadTalk();
+    if (TALK_MODES.includes(talk.mode)) this.talkMode = talk.mode;
+    if (RELEASE_DELAYS.includes(talk.releaseDelay)) this.releaseDelay = talk.releaseDelay;
     this.#playback.autoplay = true;
     this.#playback.volume = this.volume;
     speakers.attach(this.#playback); // the peer's voice plays on the chosen AUDIO_OUT
@@ -63,7 +81,7 @@ export class Voice extends EventTarget {
     // Device or DSP change mid-call: swap the track on the sender, no renegotiation needed.
     microphone.addEventListener('track', ({ detail }) => {
       const { track } = detail;
-      if (track) track.enabled = this.micOn;
+      if (track) track.enabled = this.transmitting;
       if (this.#session && track) this.#session.slots.mic.sender.replaceTrack(track);
       this.#watchLocal(track);
     });
@@ -71,6 +89,37 @@ export class Voice extends EventTarget {
 
   get micOn() {
     return !this.micMuted && !this.deafened;
+  }
+
+  /** Whether the mic really sends right now. */
+  get transmitting() {
+    return this.micOn && (this.talkMode === 'open' || this.#talking);
+  }
+
+  setTalkMode(mode) {
+    this.talkMode = TALK_MODES.includes(mode) ? mode : 'open';
+    this.#saveTalk();
+    this.#gate();
+    this.#emit('talk-mode', { mode: this.talkMode });
+  }
+
+  setReleaseDelay(ms) {
+    this.releaseDelay = RELEASE_DELAYS.includes(ms) ? ms : DEFAULT_RELEASE_DELAY;
+    this.#saveTalk();
+  }
+
+  /** The push-to-talk key went down or up. */
+  setTalking(down) {
+    clearTimeout(this.#releaseTimer);
+    if (down) {
+      this.#talking = true;
+      this.#gate();
+    } else {
+      this.#releaseTimer = setTimeout(() => {
+        this.#talking = false;
+        this.#gate();
+      }, this.releaseDelay);
+    }
   }
 
   setVolume(volume) {
@@ -142,10 +191,23 @@ export class Voice extends EventTarget {
   }
 
   #apply() {
-    if (this.microphone.track) this.microphone.track.enabled = this.micOn;
+    this.#gate();
     this.#playback.muted = this.deafened;
     this.#emit('local-state', { micOn: this.micOn, deafened: this.deafened });
     this.#sendState();
+  }
+
+  #gate() {
+    if (this.microphone.track) this.microphone.track.enabled = this.transmitting;
+    this.#emit('transmitting', { transmitting: this.transmitting });
+  }
+
+  #saveTalk() {
+    try {
+      localStorage.setItem(TALK_KEY, JSON.stringify({ mode: this.talkMode, releaseDelay: this.releaseDelay }));
+    } catch {
+      // per-device convenience only
+    }
   }
 
   #sendState() {
@@ -159,5 +221,13 @@ export class Voice extends EventTarget {
 
   #emit(type, detail) {
     this.dispatchEvent(new CustomEvent(type, { detail }));
+  }
+}
+
+function loadTalk() {
+  try {
+    return JSON.parse(localStorage.getItem(TALK_KEY)) ?? {};
+  } catch {
+    return {};
   }
 }

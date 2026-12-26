@@ -9,6 +9,7 @@ const TONES = ['accent', 'warn', 'danger'];
 
 export class Attention {
   flashEnabled = true;
+  silenced = false; // PANIC_KEY: nothing may point at the hidden window
   #unseen = new Set(); // elements waiting for the user to look
   #timers = new WeakMap();
 
@@ -36,7 +37,7 @@ export class Attention {
       if (this.focused) this.#clearLater(element);
       else this.#unseen.add(element);
     }
-    if (flash && this.flashEnabled && !this.focused) window.cc.window.flash();
+    if (flash && this.flashEnabled && !this.silenced && !this.focused) window.cc.window.flash();
   }
 
   #clearLater(element) {
