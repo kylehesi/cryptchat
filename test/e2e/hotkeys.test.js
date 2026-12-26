@@ -55,7 +55,7 @@ e2e('hotkeys', async (t) => {
   t.equal(await openPanels(), ['settings-appearance'], 'Settings opens on the first tab');
   const size = () => t.js(a, `(({ width, height }) => [width, height])(document.getElementById('settings-dialog').getBoundingClientRect())`);
   const before = await size();
-  for (const id of ['appearance', 'media', 'notifications', 'privacy', 'network', 'hotkeys']) {
+  for (const id of ['appearance', 'calls', 'media', 'notifications', 'privacy', 'network', 'hotkeys']) {
     await t.click(a, `tab-${id}`);
     t.equal(await openPanels(), [`settings-${id}`], `tab ${id} shows its own settings only`);
     t.equal(await size(), before, 'and the window keeps its size');

@@ -233,6 +233,7 @@
     <div class="settings-main">
       <div class="settings-tabs" id="settings-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings">
         <button class="settings-tab" id="tab-appearance" type="button" role="tab" aria-controls="settings-appearance" data-label>APPEARANCE</button>
+        <button class="settings-tab" id="tab-calls" type="button" role="tab" aria-controls="settings-calls" data-label>CALLS</button>
         <button class="settings-tab" id="tab-media" type="button" role="tab" aria-controls="settings-media" data-label>VOICE_VIDEO</button>
         <button class="settings-tab" id="tab-hotkeys" type="button" role="tab" aria-controls="settings-hotkeys" data-label>HOTKEYS</button>
         <button class="settings-tab" id="tab-notifications" type="button" role="tab" aria-controls="settings-notifications" data-label>NOTIFICATIONS</button>
@@ -256,6 +257,14 @@
             <option value="hidden">Only tell me</option>
           </select>
         </div>
+      </fieldset>
+      </div>
+      <div class="settings-panel" id="settings-calls" role="tabpanel" aria-labelledby="tab-calls">
+      <fieldset class="settings-group settings-group-only">
+        <legend class="field-label" data-label>CALLS:</legend>
+        <label class="check"><input type="checkbox" id="join-muted"> <span data-label>JOIN_MUTED (every call starts with your mic off)</span></label>
+        <p class="settings-note" id="join-muted-note" hidden>Not used while push-to-talk is on: you start silent anyway, and the key works right away.</p>
+        <label class="check"><input type="checkbox" id="ask-close"> <span data-label>ASK_BEFORE_CLOSING (while you are in a call)</span></label>
       </fieldset>
       </div>
       <div class="settings-panel" id="settings-media" role="tabpanel" aria-labelledby="tab-media">
@@ -482,6 +491,7 @@
            <kbd data-label>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
         <p>Before a call, <kbd data-label>[ ⚙ ]</kbd> → <span data-label>VOICE_VIDEO</span> → <kbd data-label>TEST_MIC</kbd> plays you back as your peer hears you.
            Too quiet: raise <span data-label>INPUT_VOLUME</span>. Keyboard or fan noise between your words: turn on <span data-label>VOICE_GATE</span> and put it just above the noise.</p>
+        <p><kbd data-label>[ ⚙ ]</kbd> → <span data-label>CALLS</span>: start every call muted, and choose whether closing the window during a call asks first.</p>
         <p><kbd data-label>TOGGLE_CAM</kbd> turns your camera on and off. It is off until you press it, in every call. You see yourself mirrored; your
            peer does not. Double-click your peer's picture for fullscreen. Pick the camera and its quality in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>VOICE_VIDEO</span>.</p>
         <p>Set keys for push-to-talk, mute, deafen and the camera in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>HOTKEYS</span>. They work while you play, too.
@@ -535,6 +545,20 @@
   </dialog>
 
   <!-- Screen/window picker -->
+  <dialog id="close-dialog" class="modal modal-small" aria-labelledby="h-close" aria-describedby="close-text">
+    <header class="panel-header">
+      <h2 class="panel-title" id="h-close"><span class="deco">[ SYS ] ~ </span><span data-label>END_CALL?</span></h2>
+    </header>
+    <div class="panel-body stack">
+      <p id="close-text">You are in a call. Closing CryptChat hangs up.</p>
+      <p id="close-files" hidden>A file is still being transferred. It will be canceled.</p>
+    </div>
+    <footer class="modal-footer">
+      <button class="btn" id="btn-close-stay" type="button" data-label>STAY</button>
+      <button class="btn btn-danger" id="btn-close-leave" type="button" data-label>HANG_UP_AND_CLOSE</button>
+    </footer>
+  </dialog>
+
   <dialog id="source-dialog" class="modal modal-wide" aria-labelledby="h-source">
     <header class="panel-header">
       <h2 class="panel-title" id="h-source"><span class="deco">[ SYS ] ~ </span><span data-label>SELECT_SOURCE</span></h2>

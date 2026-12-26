@@ -8,7 +8,7 @@
 // delay, so the last syllable is not cut off). The peer sees "mic on" all the time, not every press.
 //
 // Events (CustomEvent.detail):
-//   'local-state'   { micOn, deafened }
+//   'local-state'   { micOn, deafened, automatic }   automatic: JOIN_MUTED did it, not the user
 //   'remote-state'  { micOn, deafened } | null (no peer)
 //   'speaking'      { who: 'local' | 'remote', speaking }
 //   'transmitting'  { transmitting }          the mic opened or closed, for whatever reason
@@ -35,11 +35,14 @@ export class Voice extends EventTarget {
   talkMode = 'open';
   /** Push-to-talk: how long the mic stays open after the key is released (ms). */
   releaseDelay = DEFAULT_RELEASE_DELAY;
+  /** Start every call muted. Not used with push-to-talk, which starts silent anyway. */
+  joinMuted = false;
 
   #talking = false;
   #releaseTimer = null;
   #session = null;
   #mutedBeforeDeafen = false;
+  #mutedByJoin = false;
   #playback = new Audio();
   #stopLocalActivity = null;
   #stopRemoteActivity = null;
@@ -58,6 +61,7 @@ export class Voice extends EventTarget {
     const talk = loadTalk();
     if (TALK_MODES.includes(talk.mode)) this.talkMode = talk.mode;
     if (RELEASE_DELAYS.includes(talk.releaseDelay)) this.releaseDelay = talk.releaseDelay;
+    if (typeof talk.joinMuted === 'boolean') this.joinMuted = talk.joinMuted;
     microphone.bypassGate(this.talkMode === 'push');
     this.#playback.autoplay = true;
     this.#playback.volume = this.volume;
@@ -110,6 +114,12 @@ export class Voice extends EventTarget {
     this.#saveTalk();
   }
 
+  /** Counts from the next call on. */
+  setJoinMuted(on) {
+    this.joinMuted = on;
+    this.#saveTalk();
+  }
+
   /** The push-to-talk key went down or up. */
   setTalking(down) {
     clearTimeout(this.#releaseTimer);
@@ -131,6 +141,7 @@ export class Voice extends EventTarget {
   }
 
   toggleMic() {
+    this.#mutedByJoin = false; // from here on it is the user's choice
     if (this.deafened) {
       this.deafened = false;
       this.micMuted = false;
@@ -156,6 +167,7 @@ export class Voice extends EventTarget {
 
   async #startCall(session) {
     this.#session = session;
+    if (this.joinMuted && this.talkMode === 'open' && !this.micMuted) this.#muteForJoin(); // before the mic opens
 
     const remoteTrack = session.slots.mic.receiver.track;
     this.#playback.srcObject = new MediaStream([remoteTrack]);
@@ -183,6 +195,17 @@ export class Voice extends EventTarget {
     this.#stopRemoteActivity?.();
     this.#stopRemoteActivity = null;
     this.#setRemoteState(null);
+    if (this.#mutedByJoin) {
+      this.#mutedByJoin = this.micMuted = this.#mutedBeforeDeafen = false; // back to how it was before the call
+      this.#apply({ automatic: true });
+    }
+  }
+
+  #muteForJoin() {
+    this.#mutedByJoin = this.micMuted = true;
+    if (this.deafened) this.#mutedBeforeDeafen = true;
+    log.info('You joined with your mic off. Unmute to speak.');
+    this.#apply({ automatic: true });
   }
 
   #watchLocal(track) {
@@ -192,10 +215,10 @@ export class Voice extends EventTarget {
       : null;
   }
 
-  #apply() {
+  #apply({ automatic = false } = {}) {
     this.#gate();
     this.#playback.muted = this.deafened;
-    this.#emit('local-state', { micOn: this.micOn, deafened: this.deafened });
+    this.#emit('local-state', { micOn: this.micOn, deafened: this.deafened, automatic });
     this.#sendState();
   }
 
@@ -206,7 +229,7 @@ export class Voice extends EventTarget {
 
   #saveTalk() {
     try {
-      localStorage.setItem(TALK_KEY, JSON.stringify({ mode: this.talkMode, releaseDelay: this.releaseDelay }));
+      localStorage.setItem(TALK_KEY, JSON.stringify({ mode: this.talkMode, releaseDelay: this.releaseDelay, joinMuted: this.joinMuted }));
     } catch {
       // per-device convenience only
     }

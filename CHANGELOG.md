@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.11**](#v0211--microphone-test) | 2026-12-26 | Microphone test, input volume and voice gate |
+| [**v0.2.12**](#v0212--calmer-calls) | 2026-12-26 | Join calls muted, a question before closing the window during a call |
+| [v0.2.11](#v0211--microphone-test) | 2026-12-26 | Microphone test, input volume and voice gate |
 | [v0.2.10](#v0210--hotkeys) | 2026-12-26 | Hotkeys with push-to-talk and a panic key, settings in tabs |
 | [v0.2.9](#v029--new-logo) | 2026-12-25 | New logo: a skull with a gaming headset |
 | [v0.2.8](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
@@ -20,6 +21,30 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.12 — Calmer calls
+
+*2026-12-26*
+
+**Highlights**
+- **Join muted:** every call can start with your mic off.
+- **No more hanging up by accident:** closing the window during a call asks first.
+
+Both are in the new `[ ⚙ ]` → CALLS tab.
+
+**Added**
+- JOIN_MUTED, off by default. If you never unmute, your mic is back to normal after the call. Push-to-talk
+  does not use it: you start silent anyway, and the key works right away.
+- ASK_BEFORE_CLOSING, on by default. The question also says when a file is still being transferred. It
+  goes away by itself if the call ends meanwhile, and does not appear after the panic key.
+
+**Fixed**
+- If the page hangs, closing the window now works. During a call it may take a second try.
+
+**Compatibility**
+- Calls with older versions still work.
 
 ---
 

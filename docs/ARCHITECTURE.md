@@ -1,6 +1,6 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.11.** Voice and video calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.12.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
@@ -40,6 +40,7 @@ What we promise, and what we do **not** promise. This goes into the README verba
 │ contacts.js        safeStorage-encrypted contact keys, code sealing  │
 │ cloudflare-turn.js Cloudflare TURN key → short-lived ICE credentials │
 │ file-receive.js    incoming files streamed to Downloads\CryptChat    │
+│  │  ├─ close-guard.js      holds the window open while the page asks "end the call?"
 │ hotkeys.js         state of the hotkeys' keys, also in other programs│
 │ window-state.js    window size/position, remembered per profile      │
 └──────────────▲───────────────────────────────────────────────────────┘
@@ -157,7 +158,9 @@ cryptchat/
 │           ├─ theme.js              Settings → APPEARANCE, the current theme
 │           ├─ labels.js             terminal wording ⇄ plain wording
 │           ├─ contacts-panel.js     CONTACTS dialog, ADD_CONTACT
+│           ├─ call-settings.js      JOIN_MUTED
 │           ├─ chat-panel.js         ENCRYPTED_CHAT (everything via textContent)
+│           ├─ close-guard.js        the question before closing during a call
 │           ├─ transfer-panel.js     file lines in the chat, progress, ACCEPT / DECLINE
 │           ├─ log-panel.js          KERNEL_LOG panel
 │           ├─ scroll-log.js         line-capped, scrolling log helper
@@ -372,6 +375,8 @@ CC2.<base64url( iv | AES-256-GCM( kind, [offer tag], fingerprint, ufrag + pwd, a
   Each processing option can be toggled in settings (AUDIO_DSP). The mic is sent mono and
   voice-tuned; stereo and a higher bitrate apply only to system audio (see below).
 - Toggle mic = `track.enabled = false`. The track keeps running, so unmuting is instant.
+- **JOIN_MUTED** mutes before the mic opens, so not one packet of voice goes out. It is undone after the
+  call unless the user touched the mic button.
 - Push-to-talk (`Voice.talkMode = 'push'`) is a second gate behind mute: `transmitting` = not muted and
   the key is held, plus RELEASE_DELAY so the last syllable is not cut off. The `state` message carries
   mute only, so the peer does not see the mic icon flicker with every press.
@@ -637,6 +642,11 @@ The default TERMINAL theme has the same 4-panel layout as the original:
   KERNEL_LOG shows them, COPY_LOG writes `[hidden]`. Marking beats pattern matching here: a
   one-letter alias would otherwise blank every matching letter. The newest lines are kept if
   the log is over the 64 KiB clipboard limit.
+
+- **ASK_BEFORE_CLOSING:** the page tells the main process when a call is up; `close` is then held back once
+  and the page shows the question. A second try (after 1 s, so a double click is one try) always goes
+  through, and a window whose page hangs is destroyed, so nobody gets locked in. Windows shutting down is
+  not held up.
 
 ### 13.1 Hotkeys
 

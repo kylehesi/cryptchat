@@ -17,7 +17,9 @@ import { FileTransfers } from './transfer/file-transfer.js';
 import { mountAudioSettings } from './ui/audio-settings.js';
 import { mountAvPanel } from './ui/av-panel.js';
 import { mountCameraPanel } from './ui/camera-panel.js';
+import { mountCallSettings } from './ui/call-settings.js';
 import { mountChatPanel } from './ui/chat-panel.js';
+import { mountCloseGuard } from './ui/close-guard.js';
 import { mountConnectionPanel } from './ui/connection-panel.js';
 import { mountContactsPanel } from './ui/contacts-panel.js';
 import { mountCopyLog } from './ui/copy-log-button.js';
@@ -196,6 +198,21 @@ mountMicSettings({
     gateValue: $('gate-level-value'),
     gateNote: $('gate-note'),
     status: $('mic-test-status'),
+  },
+});
+
+mountCallSettings({ voice, joinMutedCheck: $('join-muted'), joinMutedNote: $('join-muted-note') });
+
+mountCloseGuard({
+  connection,
+  transfers,
+  panic,
+  els: {
+    dialog: $('close-dialog'),
+    fileNote: $('close-files'),
+    stayButton: $('btn-close-stay'),
+    leaveButton: $('btn-close-leave'),
+    check: $('ask-close'),
   },
 });
 

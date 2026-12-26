@@ -911,6 +911,14 @@
 }
 
 /* Source picker */
+.modal.modal-small {
+  width: 400px;
+}
+
+.modal-small .panel-body p {
+  margin: 0;
+}
+
 .modal.modal-wide {
   width: 720px;
 }

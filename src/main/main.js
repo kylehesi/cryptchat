@@ -4,6 +4,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { app, BrowserWindow, clipboard, ipcMain, Menu, net, protocol, session } = require('electron');
 const { registerCapture } = require('./capture');
+const { guardWindow, registerCloseGuard } = require('./close-guard');
 const { registerContacts } = require('./contacts');
 const { registerSecureStore } = require('./secure-store');
 const { registerCloudflareTurn } = require('./cloudflare-turn');
@@ -175,6 +176,7 @@ function createMainWindow() {
 
   // Never smaller than the compact layout (it would clip); size and position are remembered.
   windowState.track(win, { maximized });
+  guardWindow(win);
   win.once('ready-to-show', () => win.show());
 
   // No application menu; in development F12 still toggles DevTools.
@@ -214,6 +216,7 @@ app.whenReady().then(() => {
   registerCloudflareTurn({ isOwnOrigin });
   registerFileReceive({ isOwnOrigin });
   registerHotkeys({ isOwnOrigin });
+  registerCloseGuard({ isOwnOrigin });
   mainWindow = createMainWindow();
 });
 

@@ -67,7 +67,7 @@ export function mountNotifications({ sounds, attention, connection, chat, transf
   voice.addEventListener('local-state', ({ detail }) => {
     const turnedOn = detail.deafened !== lastLocal.deafened ? !detail.deafened : detail.micOn;
     lastLocal = { ...detail };
-    sounds.ui(turnedOn ? 'on' : 'off');
+    if (!detail.automatic) sounds.ui(turnedOn ? 'on' : 'off');
   });
 
   let sharing = Boolean(screenShare.local);

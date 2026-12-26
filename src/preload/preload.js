@@ -50,6 +50,14 @@ contextBridge.exposeInMainWorld('cc', {
     /** Hides the window, taskbar button included (unless keepInTaskbar). */
     hide: ({ keepInTaskbar = false } = {}) => ipcRenderer.invoke('window:hide', keepInTaskbar === true),
     show: () => ipcRenderer.invoke('window:show'),
+    /** While on, closing the window calls onCloseRequested() instead. Calling it again re-arms it. */
+    guardClose: (on) => ipcRenderer.invoke('window:guard-close', on === true),
+    /** @param {() => void} callback */
+    onCloseRequested: (callback) => {
+      ipcRenderer.on('window:close-requested', () => callback());
+    },
+    /** Closes the window without asking. */
+    close: () => ipcRenderer.invoke('window:close'),
     /** Flashes the taskbar button until the window is focused (no-op if it already is). */
     flash: () => ipcRenderer.invoke('window:flash'),
     /** Opens the peer's shared screen as a floating window without a click. @returns {Promise<boolean>} */
