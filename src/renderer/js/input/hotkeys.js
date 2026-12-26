@@ -58,6 +58,11 @@ export class Hotkeys extends EventTarget {
     return this.#apply();
   }
 
+  /** Is one of them a key that also writes text (V, Shift + M)? It cannot work in a text field. */
+  get writesText() {
+    return HOTKEY_IDS.some((id) => this.keys[id] && isTypingCombo(this.keys[id].keys));
+  }
+
   /** While the user is choosing a new key, pressing one must not trigger anything. */
   pause(paused) {
     this.#paused = paused;
@@ -110,6 +115,7 @@ const isModifierDown = (event, vk) => ({ 16: event.shiftKey, 17: event.ctrlKey, 
 function isTyping() {
   if (!document.hasFocus()) return false;
   const element = document.activeElement;
+  if (element?.readOnly) return false; // our own code, selected for copying
   return element?.tagName === 'TEXTAREA' || (element?.tagName === 'INPUT' && ['text', 'password'].includes(element.type));
 }
 

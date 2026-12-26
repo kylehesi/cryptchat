@@ -1,6 +1,6 @@
 # CryptChat — Architecture
 
-> Status: **working, v0.2.10.** Voice and video calls, screen sharing with system audio, file transfer,
+> Status: **working, v0.2.11.** Voice and video calls, screen sharing with system audio, file transfer,
 > chat, the verification code, NAT_CHECK / HOLD_OPEN and privacy mode are implemented and
 > covered by tests. The first public release is being prepared.
 
@@ -119,7 +119,11 @@ cryptchat/
 │        │  ├─ turn-test.js     TEST_TURN: asks the TURN server for a relay candidate
 │        │  └─ stats.js         getStats → route, RTT, bitrate, loss
 │        ├─ media/
-│        │  ├─ microphone.js    device list, DSP options, the live capture track
+│        │  ├─ microphone.js    device list, DSP options, input volume, gate, the live track
+│        │  ├─ mic-chain.js     mic track in, track with volume and gate applied out
+│        │  ├─ mic-processor.js AudioWorklet around mic-dsp.js: level, recording for the test
+│        │  ├─ mic-dsp.js       the arithmetic: volume, gate, limiter
+│        │  ├─ mic-test.js      TEST_MIC: level while speaking, then playback
 │        │  ├─ voice.js         voice call: mic slot, the peer's voice, mute/deafen
 │        │  ├─ speakers.js      output device choice, routing via setSinkId
 │        │  ├─ volume.js        peer voice and system audio levels (0–100%)
@@ -371,6 +375,15 @@ CC2.<base64url( iv | AES-256-GCM( kind, [offer tag], fingerprint, ufrag + pwd, a
 - Push-to-talk (`Voice.talkMode = 'push'`) is a second gate behind mute: `transmitting` = not muted and
   the key is held, plus RELEASE_DELAY so the last syllable is not cut off. The `state` message carries
   mute only, so the peer does not see the mic icon flicker with every press.
+- **INPUT_VOLUME and VOICE_GATE** (`mic-chain.js`) sit between the captured track and the sender, after
+  Chromium's echo and noise removal, in an AudioWorklet so a busy window cannot make the voice stutter.
+  The chain exists only once one of them is used; otherwise the captured track goes out untouched.
+  Mid-call it is put in with `replaceTrack`, without opening the mic again. It adds 10 ms of its own, so the
+  gate opens before the sound that opened it. The gate closes after 0.3 s below its level (3 dB
+  hysteresis). Push-to-talk bypasses it: holding the key is the gate.
+- **TEST_MIC** (`mic-test.js`) uses its own capture, or a clone of the running one during a call, so the
+  peer never hears it. Playback comes after recording, not live: live would howl on speakers. The last
+  10 s are kept in memory only. Closing Settings, changing the tab or the panic key closes the mic.
 - Device hot-swap via `devicechange` + `replaceTrack`.
 - Captured only during a call, never at startup. Chromium normally hides device names until
   capture is allowed, but our permission check handler already grants `media` to our own
@@ -640,7 +653,8 @@ Settings → HOTKEYS: push-to-talk, mic, deafen, camera, panic key. None is set 
 - The page gets `{ vk, down }` and decides what it means (`input/hotkey-matcher.js`): extra keys do not
   matter, so push-to-talk works while running with W and Shift, and the longer hotkey wins (Ctrl+M
   never fires M).
-- A hotkey that would write text waits while a text field in CryptChat has the focus.
+- A hotkey that would write text waits while a text field in CryptChat has the focus. With such a hotkey
+  set, the chat field is not focused by itself when the call starts.
 - Push-to-talk cannot be on without a key, and removing its key mutes the mic instead of opening it.
 - Windows may not report keys while a program that runs as administrator is in front, unless
   CryptChat runs as administrator too.

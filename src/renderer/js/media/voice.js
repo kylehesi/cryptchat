@@ -58,6 +58,7 @@ export class Voice extends EventTarget {
     const talk = loadTalk();
     if (TALK_MODES.includes(talk.mode)) this.talkMode = talk.mode;
     if (RELEASE_DELAYS.includes(talk.releaseDelay)) this.releaseDelay = talk.releaseDelay;
+    microphone.bypassGate(this.talkMode === 'push');
     this.#playback.autoplay = true;
     this.#playback.volume = this.volume;
     speakers.attach(this.#playback); // the peer's voice plays on the chosen AUDIO_OUT
@@ -98,6 +99,7 @@ export class Voice extends EventTarget {
 
   setTalkMode(mode) {
     this.talkMode = TALK_MODES.includes(mode) ? mode : 'open';
+    this.microphone.bypassGate(this.talkMode === 'push');
     this.#saveTalk();
     this.#gate();
     this.#emit('talk-mode', { mode: this.talkMode });

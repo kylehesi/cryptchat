@@ -9,8 +9,8 @@ import { log } from '../core/logger.js';
 export class Panic {
   active = false;
 
-  constructor({ hotkeys, voice, camera, screenShare, sounds, attention }) {
-    Object.assign(this, { hotkeys, voice, camera, screenShare, sounds, attention });
+  constructor({ hotkeys, voice, micTest, camera, screenShare, sounds, attention }) {
+    Object.assign(this, { hotkeys, voice, micTest, camera, screenShare, sounds, attention });
     window.addEventListener('focus', () => this.end()); // came back another way
   }
 
@@ -27,6 +27,7 @@ export class Panic {
     if (!this.voice.deafened) this.voice.toggleDeafen();
     if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    this.micTest.cancel();
     this.camera.stop().catch(() => {});
     this.screenShare.stop().catch(() => {});
     log.info('PANIC_KEY: window hidden; sound, mic, camera and screen share are off.');

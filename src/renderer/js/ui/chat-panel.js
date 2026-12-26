@@ -12,7 +12,7 @@ const timeFormat = new Intl.DateTimeFormat('en-US', {
 });
 
 /** Wires ENCRYPTED_CHAT and the peer card names to a Chat. All peer text goes through textContent. */
-export function mountChatPanel({ chat, aliasInput, chatLog, form, messageInput, sendButton, localCard, remoteCard }) {
+export function mountChatPanel({ chat, hotkeys, aliasInput, chatLog, form, messageInput, sendButton, localCard, remoteCard }) {
   aliasInput.value = chat.alias;
 
   aliasInput.addEventListener('change', () => {
@@ -35,7 +35,10 @@ export function mountChatPanel({ chat, aliasInput, chatLog, form, messageInput, 
     appendSystem(detail.ready ? '--- SECURE CHANNEL OPEN ---' : '--- CHANNEL CLOSED ---');
     render(detail.ready);
     nameRemote();
-    if (detail.ready) messageInput.focus();
+    if (!detail.ready) return;
+    // With a letter as push-to-talk, holding it must talk, not write "vvv": only a click starts typing then.
+    if (!hotkeys.writesText) messageInput.focus();
+    else if (document.activeElement?.tagName === 'TEXTAREA') document.activeElement.blur(); // the code fields
   });
 
   chat.addEventListener('local-alias', nameLocal);

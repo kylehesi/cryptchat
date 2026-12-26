@@ -123,7 +123,12 @@ e2e('hotkeys', async (t) => {
   await shot('settings-hotkeys-set');
   await t.click(a, 'btn-settings-close');
 
+  // As if CryptChat were in front (off-screen windows never are): letters then belong to text fields.
+  await t.js(a, `document.hasFocus = () => true; document.getElementById('remote-payload').focus()`);
   await t.connectOrFail();
+  const focused = (win) => t.js(win, 'document.activeElement.id');
+  await t.expect(async () => (await focused(b)) === 'chat-input', 'without hotkeys the chat is ready to type in', 5000);
+  t.equal(await focused(a), '', 'with a letter for push-to-talk no text field has the focus');
   await t.expect(async () => (await micSends()) !== null, 'the call opens the mic', 10000);
   t.equal(await micSends(), false, 'but it sends nothing until the key is held');
   t.ok(await t.js(a, `document.querySelector('#peer-local [data-role="mic"]').classList.contains('is-standby')`), 'the mic on our card is dim');
@@ -147,7 +152,12 @@ e2e('hotkeys', async (t) => {
   await t.expect(async () => (await micSends()) === false, 'then closes', 1000, 20);
   await release(W, SHIFT);
 
-  await t.js(a, `document.hasFocus = () => true; document.getElementById('chat-input').focus()`);
+  await t.js(a, `document.getElementById('local-payload').focus()`);
+  await hold(V);
+  t.equal(await micSends(), true, 'the code field cannot be typed in, so the key works there');
+  await release(V);
+  await t.expect(async () => (await micSends()) === false, 'and closes again', 1000, 20);
+  await t.js(a, `document.getElementById('chat-input').focus()`);
   await hold(V);
   t.equal(await micSends(), false, 'typing a v in the chat does not open the mic');
   await release(V);

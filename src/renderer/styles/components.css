@@ -518,6 +518,46 @@
   clip-path: inset(50%);
 }
 
+/* Mic test: the meter has the same scale as the gate slider; the line on it is the gate. */
+.mic-test {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mic-test .btn {
+  flex: 0 0 150px;
+}
+
+.mic-meter {
+  --level: 0%;
+  --gate: 0%;
+
+  position: relative;
+  flex: 1 1 auto;
+  height: 10px;
+  background: linear-gradient(to right, var(--text-faint) var(--level), transparent var(--level)) var(--bg-input);
+  border: 1px solid var(--border-strong);
+}
+
+.mic-meter.is-open {
+  background-image: linear-gradient(to right, var(--accent) var(--level), transparent var(--level));
+}
+
+.mic-meter.is-clipping {
+  background-image: linear-gradient(to right, var(--danger) var(--level), transparent var(--level));
+}
+
+.mic-meter.has-gate::after {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  left: var(--gate);
+  width: 2px;
+  background: var(--text);
+  content: '';
+}
+
 .settings-note {
   margin: 0;
   color: var(--text-dim);
@@ -1217,7 +1257,8 @@
 }
 
 #contacts-status:empty,
-#hotkeys-status:empty {
+#hotkeys-status:empty,
+#mic-test-status:empty {
   display: none;
 }
 

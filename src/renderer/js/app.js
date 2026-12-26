@@ -2,6 +2,7 @@ import { Chat } from './chat/chat.js';
 import { log } from './core/logger.js';
 import { Hotkeys } from './input/hotkeys.js';
 import { Camera } from './media/camera.js';
+import { MicTest } from './media/mic-test.js';
 import { Microphone } from './media/microphone.js';
 import { SoundBoard } from './media/sounds.js';
 import { Speakers } from './media/speakers.js';
@@ -23,6 +24,7 @@ import { mountCopyLog } from './ui/copy-log-button.js';
 import { mountHotkeys } from './ui/hotkeys-panel.js';
 import { mountLinkStatus } from './ui/link-status.js';
 import { mountLogPanel } from './ui/log-panel.js';
+import { mountMicSettings } from './ui/mic-settings.js';
 import { Panic } from './ui/panic.js';
 import { Privacy } from './ui/privacy.js';
 import { mountNatCheck } from './ui/nat-check-button.js';
@@ -77,6 +79,7 @@ const speakers = new Speakers();
 const sounds = new SoundBoard(speakers);
 const attention = new Attention();
 const voice = new Voice({ connection, microphone, speakers, activity: new VoiceActivity() });
+const micTest = new MicTest({ microphone, speakers });
 const screenShare = new ScreenShare({ connection, voice, speakers });
 const camera = new Camera({ connection });
 const verification = new Verification(connection);
@@ -84,7 +87,7 @@ const transfers = new FileTransfers(connection);
 const chat = new Chat(connection);
 const contacts = new Contacts({ connection, verification, chat });
 const hotkeys = new Hotkeys();
-const panic = new Panic({ hotkeys, voice, camera, screenShare, sounds, attention });
+const panic = new Panic({ hotkeys, voice, micTest, camera, screenShare, sounds, attention });
 
 mountDialog({
   dialog: $('contacts-dialog'),
@@ -137,6 +140,7 @@ mountContactsPanel({
 
 mountChatPanel({
   chat,
+  hotkeys,
   aliasInput: $('chat-alias'),
   chatLog: $('chat-log'),
   form: $('chat-form'),
@@ -173,6 +177,27 @@ mountAvPanel({
 });
 
 mountAudioSettings({ microphone, container: $('audio-settings') });
+
+mountMicSettings({
+  microphone,
+  micTest,
+  voice,
+  els: {
+    dialog: $('settings-dialog'),
+    tabs: $('settings-tabs'),
+    sourceSelect: $('mic-src-settings'),
+    testButton: $('btn-mic-test'),
+    meter: $('mic-meter'),
+    volumeInput: $('mic-volume'),
+    volumeValue: $('mic-volume-value'),
+    gateCheck: $('voice-gate'),
+    gateRow: $('gate-row'),
+    gateInput: $('gate-level'),
+    gateValue: $('gate-level-value'),
+    gateNote: $('gate-note'),
+    status: $('mic-test-status'),
+  },
+});
 
 mountHotkeys({
   hotkeys,
@@ -297,7 +322,7 @@ mountNotifications({
 window.addEventListener('beforeunload', () => connection.terminate());
 
 // Development only (never in a packaged build): poke at the live objects from DevTools (F12).
-if (window.cc.dev) window.__cc = { connection, microphone, voice, screenShare, camera, networkSettings, verification, contacts, transfers, speakers, sounds, attention, privacy, theme, hotkeys, panic };
+if (window.cc.dev) window.__cc = { connection, microphone, micTest, voice, screenShare, camera, networkSettings, verification, contacts, transfers, speakers, sounds, attention, privacy, theme, hotkeys, panic };
 
 const { electron, chrome } = window.cc.versions;
 log.info(`--- SYSTEM BOOT --- CryptChat v${window.cc.version}`);

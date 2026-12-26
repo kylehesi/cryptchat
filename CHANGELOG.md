@@ -5,7 +5,8 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 
 | Version | Date | In one line |
 |---|---|---|
-| [**v0.2.10**](#v0210--hotkeys) | 2026-12-26 | Hotkeys with push-to-talk and a panic key, settings in tabs |
+| [**v0.2.11**](#v0211--microphone-test) | 2026-12-26 | Microphone test, input volume and voice gate |
+| [v0.2.10](#v0210--hotkeys) | 2026-12-26 | Hotkeys with push-to-talk and a panic key, settings in tabs |
 | [v0.2.9](#v029--new-logo) | 2026-12-25 | New logo: a skull with a gaming headset |
 | [v0.2.8](#v028--contacts) | 2026-12-25 | Contacts: verify once, then call with one short line each way |
 | [v0.2.7](#v027--camera) | 2026-12-25 | Camera up to 1080p, better video on slow links |
@@ -19,6 +20,32 @@ bumps PATCH, and a bigger milestone bumps MINOR. Dates are YYYY-MM-DD.
 | [v0.1.2](#v012--test-suite) | 2026-10-16 | Test suite + CI; two bugs fixed (lost goodbye, mic re-opening) |
 | [v0.1.1](#v011--sharper-screen-share) | 2026-10-15 | AV1 screen share: twice the frame rate on slow links; live stats |
 | [v0.1.0](#v010--first-pre-release) | 2026-10-15 | First pre-release: calls, chat, screen, files, TURN, verification |
+
+---
+
+## v0.2.11 — Microphone test
+
+*2026-12-26*
+
+**Highlights**
+- **Test your microphone** before a call: see its level, then hear yourself as your peer would.
+- **Input volume** and a **voice gate** that keeps keyboard and fan noise out of your pauses.
+
+All of it is in `[ ⚙ ]` → VOICE_VIDEO → MICROPHONE.
+
+**Added**
+- TEST_MIC works with or without a call, also while you are muted; your peer never hears the test. It
+  plays back up to the last 10 seconds. The recording stays in memory and is dropped afterwards.
+- INPUT_VOLUME from 0 to 200%. Loud peaks are rounded off instead of crackling.
+- VOICE_GATE, off by default. The line on the level meter shows where it is. Push-to-talk does not use it.
+- MIC_SRC can be chosen in Settings too.
+
+**Fixed**
+- With a letter as the push-to-talk key, holding it right after connecting wrote into the chat instead
+  of opening the mic. The chat field no longer takes the focus by itself in that case.
+
+**Compatibility**
+- Calls with older versions still work. At 100% with the gate off your voice is sent exactly as before.
 
 ---
 

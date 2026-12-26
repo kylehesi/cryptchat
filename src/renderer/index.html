@@ -259,6 +259,29 @@
       </fieldset>
       </div>
       <div class="settings-panel" id="settings-media" role="tabpanel" aria-labelledby="tab-media">
+      <fieldset class="settings-group" id="mic-settings">
+        <legend class="field-label" data-label>MICROPHONE:</legend>
+        <label class="field-label" for="mic-src-settings" data-label>MIC_SRC:</label>
+        <select id="mic-src-settings" class="select">
+          <option data-label>[ NO DEVICES ]</option>
+        </select>
+        <label class="field-label" for="mic-volume" data-label>INPUT_VOLUME (how loud your peer hears you):</label>
+        <div class="settings-row settings-row-center">
+          <input class="volume volume-wide" id="mic-volume" type="range" min="0" max="200" step="5">
+          <output class="settings-row-value" id="mic-volume-value" for="mic-volume"></output>
+        </div>
+        <label class="check"><input type="checkbox" id="voice-gate"> <span data-label>VOICE_GATE (send only what is louder than this level)</span></label>
+        <div class="settings-row settings-row-center" id="gate-row" hidden>
+          <input class="volume volume-wide" id="gate-level" type="range" min="-80" max="-10" step="1" aria-label="Voice gate level">
+          <output class="settings-row-value" id="gate-level-value" for="gate-level"></output>
+        </div>
+        <p class="settings-note" id="gate-note" hidden>Not used while push-to-talk is on: holding the key is enough.</p>
+        <div class="mic-test">
+          <button class="btn" id="btn-mic-test" type="button" data-sound="none" data-label>TEST_MIC</button>
+          <div class="mic-meter" id="mic-meter" aria-hidden="true"></div>
+        </div>
+        <p class="settings-status" id="mic-test-status" role="status"></p>
+      </fieldset>
       <fieldset class="settings-group" id="audio-settings">
         <legend class="field-label" data-label>AUDIO_DSP:</legend>
         <label class="check"><input type="checkbox" data-key="echoCancellation"> <span data-label>ECHO_CANCELLATION</span></label>
@@ -457,6 +480,8 @@
         <h3 data-label>03 // TALK &amp; CHAT</h3>
         <p>Pick your microphone in <kbd data-label>MIC_SRC</kbd> and your speakers or headset in <kbd data-label>AUDIO_OUT</kbd>. <kbd data-label>TOGGLE_MIC</kbd> mutes you,
            <kbd data-label>DEAFEN</kbd> mutes everything. The slider on the peer's card sets their voice volume. Set an alias above the chat, type, press Enter.</p>
+        <p>Before a call, <kbd data-label>[ ⚙ ]</kbd> → <span data-label>VOICE_VIDEO</span> → <kbd data-label>TEST_MIC</kbd> plays you back as your peer hears you.
+           Too quiet: raise <span data-label>INPUT_VOLUME</span>. Keyboard or fan noise between your words: turn on <span data-label>VOICE_GATE</span> and put it just above the noise.</p>
         <p><kbd data-label>TOGGLE_CAM</kbd> turns your camera on and off. It is off until you press it, in every call. You see yourself mirrored; your
            peer does not. Double-click your peer's picture for fullscreen. Pick the camera and its quality in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>VOICE_VIDEO</span>.</p>
         <p>Set keys for push-to-talk, mute, deafen and the camera in <kbd data-label>[ ⚙ ]</kbd> → <span data-label>HOTKEYS</span>. They work while you play, too.
